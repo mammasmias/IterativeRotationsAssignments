@@ -437,6 +437,7 @@ contains
     integer(ip) :: count
     integer(ip) :: m_fin
     integer, dimension(nat2) :: ord
+    real(rp) :: gt(3,3)
 
     !! set local copies
     typ1(:) = typ1_in(:)
@@ -493,8 +494,9 @@ contains
           !!
           !! rotate coords_ev
           !!
+          gt = transpose(gamma)
           do k = 1, nat1
-             coords1(:, k) = matmul(transpose(gamma), coords1(:, k))
+             coords1(:, k) = matmul(gt, coords1(:, k))
           end do
           !!
           !! calc dists
@@ -540,8 +542,9 @@ contains
           !!
           !! rotate coords_ev
           !!
+          gt = transpose(gamma)
           do k = 1, nat1
-             coords1(:, k) = matmul(transpose(gamma), coords1(:, k))
+             coords1(:, k) = matmul(gt, coords1(:, k))
           end do
           !!
           !! calc dists
@@ -683,6 +686,7 @@ contains
     integer(ip), dimension(3) :: gamma_idx
     integer(ip) :: count
     integer(ip) :: ord(nat1)
+    real(rp) :: gt(3,3), bt(3,3)
 
     ierr = ERR_OTHER
 
@@ -832,8 +836,9 @@ contains
           !!
           !! rotate to found basis
           !!
+          gt = transpose(gamma)
           do i = 1, nat1
-             coords1(:, i) = matmul(transpose(gamma), coords1(:, i))
+             coords1(:, i) = matmul(gt, coords1(:, i))
           end do
 
           !! if gamma is found:
@@ -886,8 +891,9 @@ contains
        !!
        !! rotate 1 back to original
        !!
+       bt = transpose(beta)
        do i = 1, nat1
-          coords1(:, i) = matmul(transpose(beta), coords1(:, i))
+          coords1(:, i) = matmul(bt, coords1(:, i))
        end do
 
        !! shift struc 1 back
@@ -1048,6 +1054,7 @@ contains
     real(rp) :: hd_out
     real(rp), dimension(3, 3) :: svd_rot
     real(rp), dimension(3) :: rdum, svd_tr
+    real(rp) :: rt(3,3), rtr(3)
 
     !! copy input data
     typ1(:) = typ1_in(:)
@@ -1101,8 +1108,10 @@ contains
     ! end do
 
     !! rotate back to orig
+    rt = transpose(rotation)
+    rtr = matmul( rt, translation )
     do i = 1, nat2
-       coords2(:, i) = matmul(transpose(rotation), coords2(:, i)) - matmul(transpose(rotation), translation)
+       coords2(:, i) = matmul(rt, coords2(:, i)) - rtr
     end do
 
     !!

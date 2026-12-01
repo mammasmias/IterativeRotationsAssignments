@@ -303,6 +303,7 @@ contains
     integer(ip) :: n_old, n_u_c3
     real(rp) :: u_c3(3,5)
     real(rp) :: ax(3)
+    real(rp) :: bt(3,3)
     real(rp) :: rmin, rmax
     integer, allocatable :: ord(:)
 #ifdef DEBUG
@@ -512,7 +513,8 @@ contains
              !! flip ax of gamma
              gamma(abs(m),:) = sign(1,m)*gamma(abs(m),:)
              !! set trial theta
-             theta = matmul( transpose(beta), gamma)
+             bt = transpose(beta)
+             theta = matmul( bt, gamma)
              !!
              ! write(*,*) repeat('-',20)
              ! write(*,*) "generated next mat"
