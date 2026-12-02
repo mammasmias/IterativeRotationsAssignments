@@ -441,7 +441,7 @@ contains
 
     !! set local copies
     typ1(:) = typ1_in(:)
-    coords1(:, :) = coords1_in(:, :)
+    ! coords1(:, :) = coords1_in(:, :) ! set for each rotation from input
     typ2(:) = typ2_in(:)
     coords2(:, :) = coords2_in(:, :)
     !!
@@ -474,7 +474,8 @@ contains
        !!
        !! if out of range, exit this i
        !!
-       if (norm2(coords2(:, i)) > kmax) exit
+       ! if (norm2(coords2(:, i)) > kmax) exit
+       if( d_o(1,i) > kmax) exit
        !!
        do j = 1, nat2
           !!
@@ -482,7 +483,8 @@ contains
           !!
           !! if out of range, exit this j
           !!
-          if (norm2(coords2(:, j)) > kmax) exit
+          ! if (norm2(coords2(:, j)) > kmax) exit
+          if( d_o(1,j) > kmax) exit
           !!
           !! set current bas
           !!
@@ -492,17 +494,15 @@ contains
           !!
           count = count + 1
           !!
-          !! rotate coords_ev
+          !! rotate coords1_in
           !!
           gt = transpose(gamma)
           do k = 1, nat1
-             coords1(:, k) = matmul(gt, coords1(:, k))
+             coords1(:, k) = matmul(gt, coords1_in(:, k))
           end do
           !!
           !! calc dists
           !!
-          found(:) = 0_ip
-          dists(:) = 0.0_rp
           call cshda(nat1, typ1, coords1, &
                nat2, typ2, coords2, some_thr, found, dists)
           !!
@@ -529,22 +529,19 @@ contains
              m_fin = m
           end if
           !!
-          !! rotate back
+          !! dont rotate back, since we always rotate from fresh input
           !!
-          do k = 1, nat1
-             coords1(:, k) = matmul(gamma, coords1(:, k))
-          end do
           !!
           !! do for m=-1 (reflection)
           !!
           m = -1
           gamma(3, :) = -gamma(3, :)
           !!
-          !! rotate coords_ev
+          !! rotate coords1_in
           !!
           gt = transpose(gamma)
           do k = 1, nat1
-             coords1(:, k) = matmul(gt, coords1(:, k))
+             coords1(:, k) = matmul(gt, coords1_in(:, k))
           end do
           !!
           !! calc dists
@@ -567,11 +564,8 @@ contains
           end if
 
           !!
-          !! rotate back
+          !! dont rotate back, since we always rotate from fresh input
           !!
-          do k = 1, nat1
-             coords1(:, k) = matmul(gamma, coords1(:, k))
-          end do
           !!
           !! early exit criterion idea
           ! if( hd_old < some_threshold ) goto 111
