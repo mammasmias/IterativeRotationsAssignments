@@ -429,8 +429,8 @@ contains
     real(rp), dimension(2, nat2) :: d_o
     real(rp), dimension(nat2) :: dists
     integer(ip), dimension(nat2) :: found
-    integer(ip), dimension(nat1) :: typ1
-    real(rp), dimension(3, nat1) :: coords1
+    ! integer(ip), dimension(nat1) :: typ1
+    ! real(rp), dimension(3, nat1) :: coords1
     integer(ip), dimension(nat2) :: typ2
     real(rp), dimension(3, nat2) :: coords2
     logical :: fail
@@ -440,7 +440,7 @@ contains
     real(rp) :: gt(3,3)
 
     !! set local copies
-    typ1(:) = typ1_in(:)
+    ! typ1(:) = typ1_in(:)
     ! coords1(:, :) = coords1_in(:, :) ! set for each rotation from input
     typ2(:) = typ2_in(:)
     coords2(:, :) = coords2_in(:, :)
@@ -494,17 +494,14 @@ contains
           !!
           count = count + 1
           !!
-          !! rotate coords1_in
+          !! gamma^T rotation matrix, to be applied on coords1_in
           !!
           gt = transpose(gamma)
-          do k = 1, nat1
-             coords1(:, k) = matmul(gt, coords1_in(:, k))
-          end do
           !!
-          !! calc dists
+          !! pass gt to cshda, calc dists
           !!
-          call cshda(nat1, typ1, coords1, &
-               nat2, typ2, coords2, some_thr, found, dists)
+          call cshda(nat1, typ1_in, coords1_in, &
+               nat2, typ2, coords2, some_thr, found, dists, gt )
           !!
           !! Hausdorff
           hd = maxval(dists(1:nat1))
@@ -529,7 +526,6 @@ contains
              m_fin = m
           end if
           !!
-          !! dont rotate back, since we always rotate from fresh input
           !!
           !!
           !! do for m=-1 (reflection)
@@ -537,17 +533,14 @@ contains
           m = -1
           gamma(3, :) = -gamma(3, :)
           !!
-          !! rotate coords1_in
+          !! gamma^T
           !!
           gt = transpose(gamma)
-          do k = 1, nat1
-             coords1(:, k) = matmul(gt, coords1_in(:, k))
-          end do
           !!
-          !! calc dists
+          !! pass gt to cshda, calc dists
           !!
-          call cshda(nat1, typ1, coords1, &
-               nat2, typ2, coords2, some_thr, found, dists)
+          call cshda(nat1, typ1_in, coords1_in, &
+               nat2, typ2, coords2, some_thr, found, dists, gt)
           !!
           !! Hausdorff
           hd = maxval(dists(1:nat1))

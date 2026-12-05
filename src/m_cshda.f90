@@ -28,6 +28,11 @@ contains
   !! Assign atoms of configuration 1 to atoms of configuration 2 based on
   !! the CShDA algorithm.
   !!
+  !! Optionally, pre-rotate the coords1 with `rmat`.
+  !! This is used for early returns, to only rotate the current atom
+  !! being computed not the whole struc. When early return condition
+  !! is met, this avoids computing rotations when we wont use it anyway.
+  !!
   !! @note
   !!  WARNING nat1 must be lower or equal nat2!
   !!
@@ -43,10 +48,12 @@ contains
   !!                          e.g. found(3) = 9 means atom 3 from conf 1 is assigned
   !!                          to atom 9 in conf 2;
   !! @param[out]   dists   -> distances from atom i in conf 1 to atom found(i) in conf 2;
+  !! @param[in]    rmat    -> optional 3x3 rotation, applied to coords1 on the fly
+  !!                          (useful in early return, to not rotate whole struc);
   !!
   subroutine cshda( nat1, typ1, coords1, &
                     nat2, typ2, coords2, &
-                    some_threshold, found, dists )
+                    some_threshold, found, dists, rmat )
     use ira_precision
     implicit none
     integer(ip),                  intent(in) :: nat1
@@ -58,13 +65,13 @@ contains
     real(rp),                     intent(in) :: some_threshold
     integer(ip), dimension(nat2), intent(out) :: found
     real(rp), dimension(nat2),    intent(out) :: dists
+    real(rp), dimension(3,3), optional, intent(in) :: rmat
     !!
     !! local
     !!
     real(rp), dimension(3) :: rij
     real(rp), dimension(3) :: ci, cj
     real(rp) :: dx, dy, dz, th, m_th, th2
-    ! real(rp), dimension(nat2,nat1) :: chkmat
     real(rp), allocatable :: chkmat(:,:)
     logical, dimension(nat1) :: lsearch
     integer(ip), dimension(nat2) :: assigned
@@ -92,14 +99,18 @@ contains
     !! Computation is cheaper than memory, so do a "blank"
     !! pass over the distances, without saving them,
     !! but computing condition for early return.
-    if(.not.cshda_pre(nat1,typ1,coords1,nat2,typ2,coords2,th2))return
+    if(.not.cshda_pre(nat1,typ1,coords1,nat2,typ2,coords2,th2,rmat))return
 
     m_th = -th
     allocate(chkmat(1:nat2,1:nat1))
     do i = 1, nat1
        ! write(*,*) "i",i
        ti = typ1(i)
-       ci = coords1(:,i)
+       if(present(rmat))then
+          call cshda_rotate( rmat, coords1(:,i), ci(1), ci(2), ci(3) )
+       else
+          ci = coords1(:,i)
+       end if
        dmin = big
        do j = 1, nat2
           !!
@@ -151,13 +162,14 @@ contains
   ! The threshold th2 is the some_threshold squared.
   ! Return ok = .true. when prescreen is successful, meaning we need
   ! a full calculation. When ok=.false., caller can early-exit.
-  function cshda_pre(nat1, typ1, coords1, nat2, typ2, coords2, th2 )result(ok)
+  function cshda_pre(nat1, typ1, coords1, nat2, typ2, coords2, th2, rmat )result(ok)
     use ira_precision
     implicit none
     integer(ip), intent(in) :: nat1, nat2
     integer(ip), intent(in) :: typ1(nat1), typ2(nat2)
     real(rp), intent(in) :: coords1(3,nat1), coords2(3,nat2)
     real(rp), intent(in) :: th2 ! directly some_threshold**2
+    real(rp), intent(in), optional :: rmat(3,3)
     logical :: ok
     real(rp), parameter :: big = huge(1.0_rp)
     integer(ip) :: i, j, ti
@@ -169,9 +181,13 @@ contains
     ! To catch them as fast as possible, loop in reverse order
     do i = nat1, 1, -1
        ti = typ1(i)
-       x = coords1(1,i)
-       y = coords1(2,i)
-       z = coords1(3,i)
+       if( present(rmat) )then
+          call cshda_rotate( rmat, coords1(:,i), x,y,z)
+       else
+          x = coords1(1,i)
+          y = coords1(2,i)
+          z = coords1(3,i)
+       end if
        ok = .false.
        jloop_: do j = 1, nat2
           if( typ2(j) /= ti ) cycle
@@ -187,6 +203,20 @@ contains
        if( .not. ok ) return
     end do
   end function cshda_pre
+
+  ! r = rmat.v, written out.
+  ! Not matmul, since for 3-vectors it can be runtime call or heap temporary
+  ! depending on compiler.
+  ! return rotated vector by components x,y,z
+  subroutine cshda_rotate( rmat, v, x,y,z )
+    use ira_precision
+    implicit none
+    real(rp), intent(in)  :: rmat(3,3), v(3)
+    real(rp), intent(out) :: x, y, z
+    x = rmat(1,1)*v(1) + rmat(1,2)*v(2) + rmat(1,3)*v(3)
+    y = rmat(2,1)*v(1) + rmat(2,2)*v(2) + rmat(2,3)*v(3)
+    z = rmat(3,1)*v(1) + rmat(3,2)*v(2) + rmat(3,3)*v(3)
+  end subroutine cshda_rotate
 
   !> @details
   !! Linear Assignment Problem (LAP) algorithm:
