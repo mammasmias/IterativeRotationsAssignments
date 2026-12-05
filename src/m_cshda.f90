@@ -71,6 +71,7 @@ contains
     integer(ip) :: n_count, nmax
     real(rp) :: dist, dist_old, dmin
     integer(ip), dimension(nat1) :: tmpmin
+    real(rp), parameter :: big = huge(1.0_rp)
 
     !! init output
     dists = huge(dists)
@@ -91,35 +92,32 @@ contains
        ! write(*,*) "i",i
        ti = typ1(i)
        ci = coords1(:,i)
-       dmin = huge( dmin )
+       dmin = big
        do j = 1, nat2
           !!
           !! if the atoms are not of same typ, set large value for distance:
           !! like this they will not be found assigned
           !!
-          if( ti == typ2(j) ) then
-             !!
-             cj = coords2(:,j)
-             !!
-             dx = ci(1) - cj(1)
-             dy = ci(2) - cj(2)
-             dz = ci(3) - cj(3)
-             !!
-             !! dist squared
-             dist = dx*dx + dy*dy + dz*dz
-             !!
-             ! write(*,*) j, dist
-             chkmat(j,i) = dist
-             !!
-             !! keep for minimum row
-             dmin = min( dmin, dist )
-             ! if( dist < dmin ) then
-             !    dmin = dist
-             !    tmpmin(i) = j
-             ! end if
-          else
-             chkmat(j,i) = huge(1.0_rp)
-          end if
+          cj = coords2(:,j)
+          !!
+          dx = ci(1) - cj(1)
+          dy = ci(2) - cj(2)
+          dz = ci(3) - cj(3)
+          !!
+          !! dist squared
+          dist = dx*dx + dy*dy + dz*dz
+          !!
+          ! write(*,*) j, dist
+          if( ti /= typ2(j) ) dist = big
+          !! write to matrix
+          chkmat(j,i) = dist
+          !!
+          !! keep for minimum row
+          dmin = min( dmin, dist )
+          ! if( dist < dmin ) then
+          !    dmin = dist
+          !    tmpmin(i) = j
+          ! end if
           !!
        end do
        !!
