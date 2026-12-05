@@ -380,7 +380,7 @@ contains
     k = n1
     do i = 1, n2
        !! if this i is already found, do nothing
-       if( any(i == found(:) ) ) cycle
+       if( assigned(i) /= 0 ) cycle
        !! add this i to last spot
        ! write(*,*) "adding ",i,"to idx k=", k
        k = k + 1
