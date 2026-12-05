@@ -151,7 +151,7 @@ contains
     end do
 
     !! assign chkmat
-    call cshda_from_cost( nat2, nat1, chkmat, found, dists )
+    call cshda_from_cost( nat2, nat1, chkmat, found, dists, th2 )
     !! do sqrt of dists
     dists = sqrt(dists)
   end subroutine cshda
@@ -239,9 +239,10 @@ contains
   !!                          to atom 9 in conf 2;
   !! @param[out]   dists   -> assigned values of the cost matrix, i.e.:
   !!                          distances from atom i in conf 1 to atom found(i) in conf 2;
+  !! @param[in]    thr     -> optional early exit threshold, in units of cost. When passed from cshda, it is squared
   !!
   ! subroutine cshda_from_cost( n2, n1, chkmat, found, dists )
-  subroutine cshda_from_cost( n2, n1, cost, found, dists )
+  subroutine cshda_from_cost( n2, n1, cost, found, dists, thr )
     use ira_precision
     use m_sofi_tools, only: findloc
     implicit none
@@ -251,6 +252,7 @@ contains
     real(rp), intent(in) :: cost(n2,n1)
     integer(ip), intent(out) :: found(n2)
     real(rp), intent(out) :: dists(n2)
+    real(rp), intent(in), optional :: thr
 
     real(rp) :: chkmat(n2,n1)
     logical :: lsearch(n1)
@@ -298,19 +300,28 @@ contains
        j = tmpmin(i)
        dist = chkmat(j,i)
        ! write(*,*) "tmpmin j", j, dist
+       ! prescreen condition
+       if( present(thr) ) then
+          if( dist > thr ) then
+             found = 0
+             dists = huge(dists)
+             return
+          end if
+       end if
+
        !!
        !!
        !! check the if we already have this j
        !!
-       ! if( assigned(j) > 0 ) then
-       if( any(found == j) ) then
+       if( assigned(j) > 0 ) then
+       ! if( any(found == j) ) then
           !!
           !!
           !! find the old index where its used, and the old distance
           !!
-          ! idx_old = assigned(j)
+          idx_old = assigned(j)
           ! idx_old = minloc( abs(found - j), 1)
-          idx_old = findloc( found, j, 1)
+          ! idx_old = findloc( found, j, 1)
           dist_old = dists(idx_old)
           ! write(*,*) "j already assigned at", idx_old, dist_old
           ! write(*,"(*(f4.2,:,1x))") dists
@@ -328,6 +339,7 @@ contains
              !! and the current index should be searched again
              !!
              lsearch(i) = .true.
+             cycle
              !!
           else
              !!
@@ -338,7 +350,7 @@ contains
              chkmat(j, idx_old) = huge(1.0_rp)
              lsearch( idx_old ) = .true.
              tmpmin(idx_old) = minloc( chkmat(:,idx_old), 1)
-             assigned(idx_old) = 0
+             ! assigned(idx_old) = 0
              !!
          end if
       end if
