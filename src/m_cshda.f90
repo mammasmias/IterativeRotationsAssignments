@@ -16,7 +16,9 @@
 module m_cshda
 
   implicit none
-  public
+  private
+  public :: cshda, cshda_from_cost, cshda_pbc
+
 contains
 
   !> @details
@@ -77,7 +79,6 @@ contains
     dists = huge(dists)
     found = 0
 
-    allocate(chkmat(1:nat2,1:nat1))
     !!
     !! set up distance matrix, compute elements as dist^2, do sqrt at the end
     !!
@@ -87,7 +88,14 @@ contains
     !!
     th = some_threshold
     th2 = th*th
+    !! prescreen for early return.
+    !! Computation is cheaper than memory, so do a "blank"
+    !! pass over the distances, without saving them,
+    !! but computing condition for early return.
+    if(.not.cshda_pre(nat1,typ1,coords1,nat2,typ2,coords2,th2))return
+
     m_th = -th
+    allocate(chkmat(1:nat2,1:nat1))
     do i = 1, nat1
        ! write(*,*) "i",i
        ti = typ1(i)
@@ -137,6 +145,48 @@ contains
     dists = sqrt(dists)
   end subroutine cshda
 
+  ! most of the time, cshda called by ira will early-return.
+  ! This function computes the conditions for early return, without
+  ! storing the distances in matrix (since storage is expensive).
+  ! The threshold th2 is the some_threshold squared.
+  ! Return ok = .true. when prescreen is successful, meaning we need
+  ! a full calculation. When ok=.false., caller can early-exit.
+  function cshda_pre(nat1, typ1, coords1, nat2, typ2, coords2, th2 )result(ok)
+    use ira_precision
+    implicit none
+    integer(ip), intent(in) :: nat1, nat2
+    integer(ip), intent(in) :: typ1(nat1), typ2(nat2)
+    real(rp), intent(in) :: coords1(3,nat1), coords2(3,nat2)
+    real(rp), intent(in) :: th2 ! directly some_threshold**2
+    logical :: ok
+    real(rp), parameter :: big = huge(1.0_rp)
+    integer(ip) :: i, j, ti
+    real(rp) :: x,y,z, dx, dy, dz, d, dmin
+
+    ok = .true.
+    ! Atoms in ira are sorted, the most probable atoms to
+    ! be wrong are far from origin.
+    ! To catch them as fast as possible, loop in reverse order
+    do i = nat1, 1, -1
+       ti = typ1(i)
+       x = coords1(1,i)
+       y = coords1(2,i)
+       z = coords1(3,i)
+       ok = .false.
+       jloop_: do j = 1, nat2
+          if( typ2(j) /= ti ) cycle
+          dx = x - coords2(1,j)
+          dy = y - coords2(2,j)
+          dz = z - coords2(3,j)
+          if( dx*dx + dy*dy + dz*dz <= th2 ) then
+             ok = .true.
+             exit jloop_
+          end if
+       end do jloop_
+       ! row i is not ok, return
+       if( .not. ok ) return
+    end do
+  end function cshda_pre
 
   !> @details
   !! Linear Assignment Problem (LAP) algorithm:
