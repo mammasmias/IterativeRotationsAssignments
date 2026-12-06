@@ -112,30 +112,26 @@ contains
 
   subroutine random_permutation( n, list )
     !! generate a list of random indices of size n, such that
-    !! no index repeats
+    !! no index repeats: a uniformly random permutation of 1..n.
+    !! Fisher-Yates shuffle: from the identity, for i = n..2 swap list(i) with a
+    !! uniformly random list(j), j in 1..i. n-1 random numbers, O(n).
     implicit none
     integer, intent(in) :: n
     integer, dimension(n), intent(out) :: list
 
-    integer :: i, idx
-    real :: z
-    logical :: old
-
-    !! initial values
-    list(:) = 0
+    integer :: i, j, t
+    real(kind(1.0d0)) :: z ! double increases the possibilities of drawing
 
     do i = 1, n
-       old = .true.
-       do while( old )
-          call random_number(z)
-          !! generate index randomly in the range [1:n]
-          idx = int( z*n ) + 1
-          !! if this index already in list, skip and geenrate new
-          if( any(list .eq. idx ) ) cycle
-          !! if not, add it to list and stop loop for current index
-          list(i) = idx
-          old = .false.
-       end do
+       list(i) = i
+    end do
+    do i = n, 2, -1
+       call random_number(z)
+       !! uniform in 1..i; min() guards the rounding of z*i for z close to 1
+       j = min( i, int( z*i ) + 1 )
+       t = list(i)
+       list(i) = list(j)
+       list(j) = t
     end do
   end subroutine random_permutation
 
@@ -148,7 +144,7 @@ contains
     integer :: ip(size(p))
     integer :: i
     do i = 1, size(p)
-       ip(i) = findloc(p,i,dim=1)
+       ip( p(i) ) = i
     end do
   end function inverse_perm
 

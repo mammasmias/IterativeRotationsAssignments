@@ -1,8 +1,11 @@
 enable_testing()
 
-# shared debug helpers: dbg module (dbg.mod) + ASSERT macro (dbg.h)
+# shared debug helpers and routines:
+# * dbg module (dbg.mod)
+# * routines module (routines.mod)
+# * ASSERT macro (dbg.h)
 # compiled once, so targets do not race writing the same dbg.mod
-add_library( ira_test_dbg STATIC dbg.f90 )
+add_library( ira_test_dbg STATIC dbg.f90 routines.f90 )
 set_target_properties( ira_test_dbg PROPERTIES
   Fortran_PREPROCESS ON
   Fortran_FORMAT FREE
@@ -54,4 +57,7 @@ endif()
 
 if(IRA_BUILD_BENCHMARK)
   add_subdirectory( IRA_bm )
+endif()
+if(SOFI_BUILD_BENCHMARK)
+  add_subdirectory( SOFI_bm )
 endif()
