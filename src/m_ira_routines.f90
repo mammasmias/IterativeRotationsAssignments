@@ -429,8 +429,8 @@ contains
     real(rp), dimension(2, nat2) :: d_o
     real(rp), dimension(nat2) :: dists
     integer(ip), dimension(nat2) :: found
-    integer(ip), dimension(nat1) :: typ1
-    real(rp), dimension(3, nat1) :: coords1
+    ! integer(ip), dimension(nat1) :: typ1
+    ! real(rp), dimension(3, nat1) :: coords1
     integer(ip), dimension(nat2) :: typ2
     real(rp), dimension(3, nat2) :: coords2
     logical :: fail
@@ -440,8 +440,8 @@ contains
     real(rp) :: gt(3,3)
 
     !! set local copies
-    typ1(:) = typ1_in(:)
-    coords1(:, :) = coords1_in(:, :)
+    ! typ1(:) = typ1_in(:)
+    ! coords1(:, :) = coords1_in(:, :) ! set for each rotation from input
     typ2(:) = typ2_in(:)
     coords2(:, :) = coords2_in(:, :)
     !!
@@ -474,7 +474,8 @@ contains
        !!
        !! if out of range, exit this i
        !!
-       if (norm2(coords2(:, i)) > kmax) exit
+       ! if (norm2(coords2(:, i)) > kmax) exit
+       if( d_o(1,i) > kmax) exit
        !!
        do j = 1, nat2
           !!
@@ -482,7 +483,8 @@ contains
           !!
           !! if out of range, exit this j
           !!
-          if (norm2(coords2(:, j)) > kmax) exit
+          ! if (norm2(coords2(:, j)) > kmax) exit
+          if( d_o(1,j) > kmax) exit
           !!
           !! set current bas
           !!
@@ -492,19 +494,14 @@ contains
           !!
           count = count + 1
           !!
-          !! rotate coords_ev
+          !! gamma^T rotation matrix, to be applied on coords1_in
           !!
           gt = transpose(gamma)
-          do k = 1, nat1
-             coords1(:, k) = matmul(gt, coords1(:, k))
-          end do
           !!
-          !! calc dists
+          !! pass gt to cshda, calc dists
           !!
-          found(:) = 0_ip
-          dists(:) = 0.0_rp
-          call cshda(nat1, typ1, coords1, &
-               nat2, typ2, coords2, some_thr, found, dists)
+          call cshda(nat1, typ1_in, coords1_in, &
+               nat2, typ2, coords2, some_thr, found, dists, gt )
           !!
           !! Hausdorff
           hd = maxval(dists(1:nat1))
@@ -529,28 +526,21 @@ contains
              m_fin = m
           end if
           !!
-          !! rotate back
           !!
-          do k = 1, nat1
-             coords1(:, k) = matmul(gamma, coords1(:, k))
-          end do
           !!
           !! do for m=-1 (reflection)
           !!
           m = -1
           gamma(3, :) = -gamma(3, :)
           !!
-          !! rotate coords_ev
+          !! gamma^T
           !!
           gt = transpose(gamma)
-          do k = 1, nat1
-             coords1(:, k) = matmul(gt, coords1(:, k))
-          end do
           !!
-          !! calc dists
+          !! pass gt to cshda, calc dists
           !!
-          call cshda(nat1, typ1, coords1, &
-               nat2, typ2, coords2, some_thr, found, dists)
+          call cshda(nat1, typ1_in, coords1_in, &
+               nat2, typ2, coords2, some_thr, found, dists, gt)
           !!
           !! Hausdorff
           hd = maxval(dists(1:nat1))
@@ -567,11 +557,8 @@ contains
           end if
 
           !!
-          !! rotate back
+          !! dont rotate back, since we always rotate from fresh input
           !!
-          do k = 1, nat1
-             coords1(:, k) = matmul(gamma, coords1(:, k))
-          end do
           !!
           !! early exit criterion idea
           ! if( hd_old < some_threshold ) goto 111

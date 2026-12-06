@@ -16,7 +16,9 @@
 module m_cshda
 
   implicit none
-  public
+  private
+  public :: cshda, cshda_from_cost, cshda_pbc
+
 contains
 
   !> @details
@@ -25,6 +27,11 @@ contains
   !!
   !! Assign atoms of configuration 1 to atoms of configuration 2 based on
   !! the CShDA algorithm.
+  !!
+  !! Optionally, pre-rotate the coords1 with `rmat`.
+  !! This is used for early returns, to only rotate the current atom
+  !! being computed not the whole struc. When early return condition
+  !! is met, this avoids computing rotations when we wont use it anyway.
   !!
   !! @note
   !!  WARNING nat1 must be lower or equal nat2!
@@ -41,10 +48,12 @@ contains
   !!                          e.g. found(3) = 9 means atom 3 from conf 1 is assigned
   !!                          to atom 9 in conf 2;
   !! @param[out]   dists   -> distances from atom i in conf 1 to atom found(i) in conf 2;
+  !! @param[in]    rmat    -> optional 3x3 rotation, applied to coords1 on the fly
+  !!                          (useful in early return, to not rotate whole struc);
   !!
   subroutine cshda( nat1, typ1, coords1, &
                     nat2, typ2, coords2, &
-                    some_threshold, found, dists )
+                    some_threshold, found, dists, rmat )
     use ira_precision
     implicit none
     integer(ip),                  intent(in) :: nat1
@@ -56,13 +65,13 @@ contains
     real(rp),                     intent(in) :: some_threshold
     integer(ip), dimension(nat2), intent(out) :: found
     real(rp), dimension(nat2),    intent(out) :: dists
+    real(rp), dimension(3,3), optional, intent(in) :: rmat
     !!
     !! local
     !!
     real(rp), dimension(3) :: rij
     real(rp), dimension(3) :: ci, cj
     real(rp) :: dx, dy, dz, th, m_th, th2
-    ! real(rp), dimension(nat2,nat1) :: chkmat
     real(rp), allocatable :: chkmat(:,:)
     logical, dimension(nat1) :: lsearch
     integer(ip), dimension(nat2) :: assigned
@@ -71,12 +80,12 @@ contains
     integer(ip) :: n_count, nmax
     real(rp) :: dist, dist_old, dmin
     integer(ip), dimension(nat1) :: tmpmin
+    real(rp), parameter :: big = huge(1.0_rp)
 
     !! init output
     dists = huge(dists)
     found = 0
 
-    allocate(chkmat(1:nat2,1:nat1))
     !!
     !! set up distance matrix, compute elements as dist^2, do sqrt at the end
     !!
@@ -86,40 +95,48 @@ contains
     !!
     th = some_threshold
     th2 = th*th
+    !! prescreen for early return.
+    !! Computation is cheaper than memory, so do a "blank"
+    !! pass over the distances, without saving them,
+    !! but computing condition for early return.
+    if(.not.cshda_pre(nat1,typ1,coords1,nat2,typ2,coords2,th2,rmat))return
+
     m_th = -th
+    allocate(chkmat(1:nat2,1:nat1))
     do i = 1, nat1
        ! write(*,*) "i",i
        ti = typ1(i)
-       ci = coords1(:,i)
-       dmin = huge( dmin )
+       if(present(rmat))then
+          call cshda_rotate( rmat, coords1(:,i), ci(1), ci(2), ci(3) )
+       else
+          ci = coords1(:,i)
+       end if
+       dmin = big
        do j = 1, nat2
           !!
           !! if the atoms are not of same typ, set large value for distance:
           !! like this they will not be found assigned
           !!
-          if( ti == typ2(j) ) then
-             !!
-             cj = coords2(:,j)
-             !!
-             dx = ci(1) - cj(1)
-             dy = ci(2) - cj(2)
-             dz = ci(3) - cj(3)
-             !!
-             !! dist squared
-             dist = dx*dx + dy*dy + dz*dz
-             !!
-             ! write(*,*) j, dist
-             chkmat(j,i) = dist
-             !!
-             !! keep for minimum row
-             dmin = min( dmin, dist )
-             ! if( dist < dmin ) then
-             !    dmin = dist
-             !    tmpmin(i) = j
-             ! end if
-          else
-             chkmat(j,i) = huge(1.0_rp)
-          end if
+          cj = coords2(:,j)
+          !!
+          dx = ci(1) - cj(1)
+          dy = ci(2) - cj(2)
+          dz = ci(3) - cj(3)
+          !!
+          !! dist squared
+          dist = dx*dx + dy*dy + dz*dz
+          !!
+          ! write(*,*) j, dist
+          if( ti /= typ2(j) ) dist = big
+          !! write to matrix
+          chkmat(j,i) = dist
+          !!
+          !! keep for minimum row
+          dmin = min( dmin, dist )
+          ! if( dist < dmin ) then
+          !    dmin = dist
+          !    tmpmin(i) = j
+          ! end if
           !!
        end do
        !!
@@ -134,11 +151,72 @@ contains
     end do
 
     !! assign chkmat
-    call cshda_from_cost( nat2, nat1, chkmat, found, dists )
+    call cshda_from_cost( nat2, nat1, chkmat, found, dists, th2 )
     !! do sqrt of dists
     dists = sqrt(dists)
   end subroutine cshda
 
+  ! most of the time, cshda called by ira will early-return.
+  ! This function computes the conditions for early return, without
+  ! storing the distances in matrix (since storage is expensive).
+  ! The threshold th2 is the some_threshold squared.
+  ! Return ok = .true. when prescreen is successful, meaning we need
+  ! a full calculation. When ok=.false., caller can early-exit.
+  function cshda_pre(nat1, typ1, coords1, nat2, typ2, coords2, th2, rmat )result(ok)
+    use ira_precision
+    implicit none
+    integer(ip), intent(in) :: nat1, nat2
+    integer(ip), intent(in) :: typ1(nat1), typ2(nat2)
+    real(rp), intent(in) :: coords1(3,nat1), coords2(3,nat2)
+    real(rp), intent(in) :: th2 ! directly some_threshold**2
+    real(rp), intent(in), optional :: rmat(3,3)
+    logical :: ok
+    real(rp), parameter :: big = huge(1.0_rp)
+    integer(ip) :: i, j, ti
+    real(rp) :: x,y,z, dx, dy, dz, d, dmin
+
+    ok = .true.
+    ! Atoms in ira are sorted, the most probable atoms to
+    ! be wrong are far from origin.
+    ! To catch them as fast as possible, loop in reverse order
+    do i = nat1, 1, -1
+       ti = typ1(i)
+       if( present(rmat) )then
+          call cshda_rotate( rmat, coords1(:,i), x,y,z)
+       else
+          x = coords1(1,i)
+          y = coords1(2,i)
+          z = coords1(3,i)
+       end if
+       ok = .false.
+       jloop_: do j = 1, nat2
+          if( typ2(j) /= ti ) cycle
+          dx = x - coords2(1,j)
+          dy = y - coords2(2,j)
+          dz = z - coords2(3,j)
+          if( dx*dx + dy*dy + dz*dz <= th2 ) then
+             ok = .true.
+             exit jloop_
+          end if
+       end do jloop_
+       ! row i is not ok, return
+       if( .not. ok ) return
+    end do
+  end function cshda_pre
+
+  ! r = rmat.v, written out.
+  ! Not matmul, since for 3-vectors it can be runtime call or heap temporary
+  ! depending on compiler.
+  ! return rotated vector by components x,y,z
+  subroutine cshda_rotate( rmat, v, x,y,z )
+    use ira_precision
+    implicit none
+    real(rp), intent(in)  :: rmat(3,3), v(3)
+    real(rp), intent(out) :: x, y, z
+    x = rmat(1,1)*v(1) + rmat(1,2)*v(2) + rmat(1,3)*v(3)
+    y = rmat(2,1)*v(1) + rmat(2,2)*v(2) + rmat(2,3)*v(3)
+    z = rmat(3,1)*v(1) + rmat(3,2)*v(2) + rmat(3,3)*v(3)
+  end subroutine cshda_rotate
 
   !> @details
   !! Linear Assignment Problem (LAP) algorithm:
@@ -161,9 +239,10 @@ contains
   !!                          to atom 9 in conf 2;
   !! @param[out]   dists   -> assigned values of the cost matrix, i.e.:
   !!                          distances from atom i in conf 1 to atom found(i) in conf 2;
+  !! @param[in]    thr     -> optional early exit threshold, in units of cost. When passed from cshda, it is squared
   !!
   ! subroutine cshda_from_cost( n2, n1, chkmat, found, dists )
-  subroutine cshda_from_cost( n2, n1, cost, found, dists )
+  subroutine cshda_from_cost( n2, n1, cost, found, dists, thr )
     use ira_precision
     use m_sofi_tools, only: findloc
     implicit none
@@ -173,6 +252,7 @@ contains
     real(rp), intent(in) :: cost(n2,n1)
     integer(ip), intent(out) :: found(n2)
     real(rp), intent(out) :: dists(n2)
+    real(rp), intent(in), optional :: thr
 
     real(rp) :: chkmat(n2,n1)
     logical :: lsearch(n1)
@@ -220,19 +300,28 @@ contains
        j = tmpmin(i)
        dist = chkmat(j,i)
        ! write(*,*) "tmpmin j", j, dist
+       ! prescreen condition
+       if( present(thr) ) then
+          if( dist > thr ) then
+             found = 0
+             dists = huge(dists)
+             return
+          end if
+       end if
+
        !!
        !!
        !! check the if we already have this j
        !!
-       ! if( assigned(j) > 0 ) then
-       if( any(found == j) ) then
+       if( assigned(j) > 0 ) then
+       ! if( any(found == j) ) then
           !!
           !!
           !! find the old index where its used, and the old distance
           !!
-          ! idx_old = assigned(j)
+          idx_old = assigned(j)
           ! idx_old = minloc( abs(found - j), 1)
-          idx_old = findloc( found, j, 1)
+          ! idx_old = findloc( found, j, 1)
           dist_old = dists(idx_old)
           ! write(*,*) "j already assigned at", idx_old, dist_old
           ! write(*,"(*(f4.2,:,1x))") dists
@@ -250,6 +339,7 @@ contains
              !! and the current index should be searched again
              !!
              lsearch(i) = .true.
+             cycle
              !!
           else
              !!
@@ -260,7 +350,7 @@ contains
              chkmat(j, idx_old) = huge(1.0_rp)
              lsearch( idx_old ) = .true.
              tmpmin(idx_old) = minloc( chkmat(:,idx_old), 1)
-             assigned(idx_old) = 0
+             ! assigned(idx_old) = 0
              !!
          end if
       end if
@@ -290,7 +380,7 @@ contains
     k = n1
     do i = 1, n2
        !! if this i is already found, do nothing
-       if( any(i == found(:) ) ) cycle
+       if( assigned(i) /= 0 ) cycle
        !! add this i to last spot
        ! write(*,*) "adding ",i,"to idx k=", k
        k = k + 1
