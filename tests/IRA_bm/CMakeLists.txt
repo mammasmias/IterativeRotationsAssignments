@@ -1,4 +1,14 @@
-add_executable( ira_bm src/main.f90 src/routines.f90 )
+add_executable( ira_compare src/main_compare.f90 )
+set_target_properties( ira_compare PROPERTIES
+  Fortran_FORMAT FREE
+  Fortran_PREPROCESS ON )
+target_link_libraries( ira_compare PRIVATE ira ira_test_dbg )
+target_compile_options( ira_compare
+  PRIVATE
+  $<$<Fortran_COMPILER_ID:GNU>:-ffree-line-length-0>
+)
+
+add_executable( ira_bm src/main.f90 )
 set_target_properties( ira_bm PROPERTIES
   Fortran_FORMAT FREE
   Fortran_PREPROCESS ON )
@@ -50,6 +60,13 @@ foreach( _xyz_dir IN LISTS _bm_xyz_dirs )
             # COMMAND ira_bm --log-file --list "${_listfile}" )
             COMMAND ira_bm --list "${_listfile}" )
   set_tests_properties( ira_bm_${_dataset} PROPERTIES
-            LABELS "benchmark"
-            TIMEOUT 600 )
+            LABELS "ira"
+            TIMEOUT 20 )
+
+  # add_test( NAME ira_noneq_${_dataset}
+  #           COMMAND ira_bm --remove-percent 30 --ntry 2 --list "${_listfile}" )
+  # set_tests_properties( ira_noneq_${_dataset} PROPERTIES
+  #           LABELS "ira_noneq"
+  #           TIMEOUT 300 )
+
 endforeach()

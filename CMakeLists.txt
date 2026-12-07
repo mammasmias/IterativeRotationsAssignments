@@ -19,6 +19,7 @@ option(IRA_ENABLE_NATIVE_OPTIMIZATION
 option( IRA_BUILD_TESTS "build basic IRA tests" OFF )
 
 option( IRA_BUILD_BENCHMARK "Build original IRA benchmark" OFF)
+option( SOFI_BUILD_BENCHMARK "Build SOFI benchmark" OFF)
 
 option( IRA_INSTALL_PYTHON "install the python-specific files" OFF )
 if(IRA_INSTALL_PYTHON)
