@@ -10,7 +10,7 @@ target_compile_options( sofi_bm
 
 
 # data is not in git (Zenodo); point to it explicitly
-set( SOFI_BM_DATA_DIR "${PROJECT_SOURCE_DIR}/benchmark_test/comparison_test_SOFI/strucs"
+set( SOFI_BM_DATA_DIR "${PROJECT_SOURCE_DIR}/benchmark_test/comparison_test_SOFI"
      CACHE PATH "Root of SOFI benchmark datasets (<dataset>[/<variant>]/points/*.xyz)" )
 
 if( NOT IS_DIRECTORY "${SOFI_BM_DATA_DIR}" )
@@ -20,7 +20,7 @@ endif()
 
 # reference results (SOFI publication), one row per structure, keyed by
 # dataset (relative path, e.g. bin_LJ/1.05) and structure name
-get_filename_component( _ref_default "${SOFI_BM_DATA_DIR}/../reference/results.dat" ABSOLUTE )
+get_filename_component( _ref_default "${SOFI_BM_DATA_DIR}/reference/results.dat" ABSOLUTE )
 set( SOFI_BM_REF_FILE "${_ref_default}"
      CACHE FILEPATH "SOFI reference results file (reference/results.dat)" )
 if( NOT EXISTS "${SOFI_BM_REF_FILE}" )
@@ -31,8 +31,8 @@ endif()
 # <dataset>/<variant>/points (bin_LJ/1.2, gupta/Na, NaCl_N/CBM, ...).
 # every points directory becomes one list (and one test)
 file( GLOB _bm_pts_dirs LIST_DIRECTORIES true
-      "${SOFI_BM_DATA_DIR}/*/points"
-      "${SOFI_BM_DATA_DIR}/*/*/points" )
+      "${SOFI_BM_DATA_DIR}/strucs/*/points"
+      "${SOFI_BM_DATA_DIR}/strucs/*/*/points" )
 list( SORT _bm_pts_dirs COMPARE NATURAL )
 
 foreach( _pts_dir IN LISTS _bm_pts_dirs )
@@ -44,7 +44,7 @@ foreach( _pts_dir IN LISTS _bm_pts_dirs )
   #   LJ/points         -> LJ
   #   bin_LJ/1.2/points -> bin_LJ_1.2
   get_filename_component( _dataset_dir "${_pts_dir}" DIRECTORY )
-  file( RELATIVE_PATH _dataset_key "${SOFI_BM_DATA_DIR}" "${_dataset_dir}" )  # key in results.dat
+  file( RELATIVE_PATH _dataset_key "${SOFI_BM_DATA_DIR}/strucs" "${_dataset_dir}" )  # key in results.dat
   string( REPLACE "/" "_" _dataset "${_dataset_key}" )
 
   # absolute paths (like `realpath`), re-glob when files are added
