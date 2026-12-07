@@ -20,7 +20,7 @@ target_compile_options( ira_bm
 )
 
 # data is not in git (Zenodo); point to it explicitly
-set( IRA_BM_DATA_DIR "${PROJECT_SOURCE_DIR}/benchmark_test/ira_bm/data"
+set( IRA_BM_DATA_DIR "${PROJECT_SOURCE_DIR}/benchmark_test/ira_bm"
      CACHE PATH "Root of IRA benchmark datasets (<dataset>/xyz/*.xyz)" )
 option( IRA_BM_INCLUDE_LARGE "Also run large datasets (lj_clusters)" OFF )
 
@@ -30,7 +30,7 @@ if( NOT IS_DIRECTORY "${IRA_BM_DATA_DIR}" )
 endif()
 
 # every <dataset>/xyz directory becomes one test
-file( GLOB _bm_xyz_dirs LIST_DIRECTORIES true "${IRA_BM_DATA_DIR}/*/xyz" )
+file( GLOB _bm_xyz_dirs LIST_DIRECTORIES true "${IRA_BM_DATA_DIR}/data/*/xyz" )
 
 foreach( _xyz_dir IN LISTS _bm_xyz_dirs )
   get_filename_component( _dataset_dir "${_xyz_dir}" DIRECTORY )
