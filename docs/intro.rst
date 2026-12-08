@@ -49,7 +49,7 @@ The criterion is in the form of a distance threshold: as soon as it is establish
 value returned by CShDA cannot be below the given threshold, the computation exits with a high distance value.
 The heuristic can be disregarded by simply inputting a very high value for this threshold.
 
-(under construction)
+It can be said that CShDA computes the greedy matching (lexicographic-min assignment) using row-proposing deferred acceptance (see also `Gale-Shapley <https://en.wikipedia.org/wiki/Gale%E2%80%93Shapley_algorithm>`_).
 
 
 IRA

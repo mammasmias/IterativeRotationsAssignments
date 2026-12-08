@@ -409,7 +409,7 @@ contains
        kmax, gamma, gamma_idx, hd_out, some_thr)
     use ira_precision
     use sorting_module, only: sort
-    use m_cshda, only: cshda
+    use m_cshda, only: cshda_rot
     use m_ira_tools, only: permute_real_2d, permute_int_1d
     implicit none
     integer(ip), intent(in) :: nat1
@@ -500,7 +500,7 @@ contains
           !!
           !! pass gt to cshda, calc dists
           !!
-          call cshda(nat1, typ1_in, coords1_in, &
+          call cshda_rot(nat1, typ1_in, coords1_in, &
                nat2, typ2, coords2, some_thr, found, dists, gt )
           !!
           !! Hausdorff
@@ -539,7 +539,7 @@ contains
           !!
           !! pass gt to cshda, calc dists
           !!
-          call cshda(nat1, typ1_in, coords1_in, &
+          call cshda_rot(nat1, typ1_in, coords1_in, &
                nat2, typ2, coords2, some_thr, found, dists, gt)
           !!
           !! Hausdorff
