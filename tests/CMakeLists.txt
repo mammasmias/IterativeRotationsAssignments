@@ -35,6 +35,16 @@ target_compile_options( test_ira PRIVATE
 target_link_libraries( test_ira PRIVATE ira ira_test_dbg )
 add_test( NAME test_ira COMMAND test_ira )
 
+# ira_unify with candidate centers that give no basis in structure 1
+add_executable( test_ira_unify_basis test_ira_unify_basis.f90 )
+set_target_properties( test_ira_unify_basis PROPERTIES
+  Fortran_PREPROCESS ON
+  Fortran_FORMAT FREE )
+target_compile_options( test_ira_unify_basis PRIVATE
+  -ffree-line-length-0)
+target_link_libraries( test_ira_unify_basis PRIVATE ira ira_test_dbg )
+add_test( NAME test_ira_unify_basis COMMAND test_ira_unify_basis )
+
 # basic program with C caller
 add_executable( cmain main.c )
 target_link_libraries( cmain PRIVATE ira )

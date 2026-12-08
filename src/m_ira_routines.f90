@@ -672,6 +672,7 @@ contains
     real(rp) :: dist_k
     integer(ip), dimension(3) :: gamma_idx
     integer(ip) :: count
+    logical :: any_beta
     integer(ip) :: ord(nat1)
     real(rp) :: gt(3,3), bt(3,3)
 
@@ -717,6 +718,7 @@ contains
     hd_old = 999.8_rp
     some_thr = 9999.9_rp
     count = 0
+    any_beta = .false.
     !!
     !! for each candidate center in struc 1:
     !!
@@ -759,6 +761,7 @@ contains
        !! as possible, therefore the atoms which set them should have as low
        !! distortions as possible.
        !!
+       fail = .true.
        do i = 1, nat1
           do j = 1, nat1
              if (i == j) cycle
@@ -772,6 +775,21 @@ contains
           end do
           if (.not. fail) exit
        end do
+       !!
+       !! No pair of atoms forms a basis for this center (fewer than three atoms,
+       !! or all atoms are collinear with the center): skip this candidate.
+       !! Both loop indices are nat1+1 at this point, they cannot be used below.
+       !!
+       if (fail) then
+          !! shift struc 1 back, and permute back to orig
+          do i = 1, nat1
+             coords1(:, i) = coords1(:, i) + rc1
+          end do
+          call permute_real_2d_back(nat1, 3, coords1, ord )
+          call permute_int_1d_back(nat1, typ1, ord )
+          cycle
+       end if
+       any_beta = .true.
        ! write(*,*) '1 in',i,j
        ! write(*,*) i, coords1(:,i)
        ! write(*,*) j, coords1(:,j)
@@ -909,6 +927,12 @@ contains
     !! at the end of this loop, the structures 1 and 2 should be
     !! identical to the input structures
     !!
+
+    !! no candidate center in struc 1 gives a valid basis
+    if (.not. any_beta) then
+       ierr = ERR_BETA
+       return
+    end if
 
     !! no attempts have been made, return error (too small dist_k?)
     if (count == 0) then
