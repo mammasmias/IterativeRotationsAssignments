@@ -8,13 +8,20 @@ target_compile_options( sofi_bm
   $<$<Fortran_COMPILER_ID:GNU>:-ffree-line-length-0>
 )
 
+option( SOFI_BM_DOWNLOAD_DATA "Download SOFI comparison test data from Zenodo if missing" ON )
 
 # data is not in git (Zenodo); point to it explicitly
 set( SOFI_BM_DATA_DIR "${PROJECT_SOURCE_DIR}/benchmark_test/comparison_test_SOFI"
      CACHE PATH "Root of SOFI benchmark datasets (<dataset>[/<variant>]/points/*.xyz)" )
 
-if( NOT IS_DIRECTORY "${SOFI_BM_DATA_DIR}" )
-  message( WARNING "SOFI_BM_DATA_DIR='${SOFI_BM_DATA_DIR}' not found; no sofi_bm tests added. Download the structures and specify path manually." )
+# downloads only when SOFI_BM_DATA_DIR is missing or empty, otherwise no-op
+if( SOFI_BM_DOWNLOAD_DATA )
+  include( "${CMAKE_CURRENT_SOURCE_DIR}/../BenchmarkData.cmake" )
+  sofi_bm_ensure_data( "${SOFI_BM_DATA_DIR}" )
+endif()
+
+if( NOT IS_DIRECTORY "${SOFI_BM_DATA_DIR}/strucs" )
+  message( WARNING "SOFI_BM_DATA_DIR='${SOFI_BM_DATA_DIR}' has no strucs/; no sofi_bm tests added. Download the structures and specify path manually, or set -DSOFI_BM_DOWNLOAD_DATA=ON." )
   return()
 endif()
 

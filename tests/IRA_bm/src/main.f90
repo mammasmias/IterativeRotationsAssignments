@@ -46,6 +46,7 @@ program main
         write(*,*) "problem with file: "//trim(settings%fnames(ifile))
         error stop 1
      end if
+     ! NOTE: add other removal mechanisms: random, at origin?, ...
      call remove_portion_d( nat2, pos_full, percent_remove, ids_survive )
 
      ! struc1 = the atoms of the full struc which survived

@@ -12,6 +12,9 @@ module routines
      real(ira_rp) :: remove_percent = 0.0_ira_rp
      logical :: repeatable = .true.
      real(ira_rp) :: kmax = 1.2_ira_rp
+     ! random distortion added to struc1, in rmsd units (0 = none)
+     real(ira_rp) :: distortion = 0.0_ira_rp
+     integer :: ndistort = 1
      ! SOFI_bm: reference data, set by '#ref'/'#dataset' list headers or --ref/--dataset
      character(len=4096) :: ref_file = ""
      character(len=256)  :: dataset = ""
@@ -97,6 +100,16 @@ contains
        case( "--remove-percent" )
           call get_command_argument( i+1, arg )
           read(arg,*) self%remove_percent
+          i = i + 2
+
+       case( "--distortion" )
+          call get_command_argument( i+1, arg )
+          read(arg,*) self%distortion
+          i = i + 2
+
+       case( "--ndistort" )
+          call get_command_argument( i+1, arg )
+          read(arg,*) self%ndistort
           i = i + 2
 
        case( "--ref" )
@@ -514,5 +527,30 @@ contains
     time = real( tick, kind(time) ) / real( rate, kind(time) )
   end subroutine clock
 
+
+  subroutine add_distortion( nat, pos, amount )
+    ! amount is in rmsd units
+    implicit none
+    integer, intent(in) :: nat
+    real(ira_rp), intent(inout) :: pos(3,nat)
+    real(ira_rp), intent(in) :: amount
+
+    real(ira_rp), allocatable :: distortion_vec(:,:)
+    integer :: i
+    real(ira_rp) :: r(3)
+
+    allocate( distortion_vec(1:3,1:nat) )
+    do i = 1, nat
+       call random_number( r )
+       ! shift to -0.5:0.5
+       r = r - [ 0.5_ira_rp, 0.5_ira_rp, 0.5_ira_rp ]
+       distortion_vec(:,i) = r
+    end do
+    ! normalize such that rmsd of distortion is 'amount'
+    ! rmsd has a sqrt(nat) inside
+    distortion_vec = distortion_vec/norm2(distortion_vec) * amount * sqrt(real(nat, ira_rp))
+    pos = pos + distortion_vec
+    deallocate( distortion_vec )
+  end subroutine add_distortion
 
 end module routines
