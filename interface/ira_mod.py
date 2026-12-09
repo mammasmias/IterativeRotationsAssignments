@@ -244,9 +244,12 @@ class IRA(algo):
         n2 = c_int(nat2)
         t1 = u_typ1.ctypes.data_as( POINTER(c_int) )
         t2 = u_typ2.ctypes.data_as( POINTER(c_int) )
+        coords1 = np.ascontiguousarray( coords1, dtype=np.float64 )
         c1 = coords1.ctypes.data_as( POINTER(c_double) )
+        coords2 = np.ascontiguousarray( coords2, dtype=np.float64 )
         c2 = coords2.ctypes.data_as( POINTER(c_double) )
         if lat is not None:
+            lat = np.ascontiguousarray( lat, dtype=np.float64 )
             l = lat.ctypes.data_as( POINTER(c_double) )
         cthr = c_double(99.9)
         if thr is not None:
@@ -317,6 +320,7 @@ class IRA(algo):
         # convert input to C-style
         n1_c = c_int(n1)
         n2_c = c_int(n2)
+        cost = np.ascontiguousarray( cost, dtype=np.float64 )
         cost_c = cost.ctypes.data_as( POINTER(c_double) )
         # allocate output arrays
         found_c = (c_int*n2)()
@@ -392,7 +396,9 @@ class IRA(algo):
         n2 = c_int(nat2)
         t1 = u_typ1.ctypes.data_as( POINTER(c_int) )
         t2 = u_typ2.ctypes.data_as( POINTER(c_int) )
+        coords1 = np.ascontiguousarray( coords1, dtype=np.float64 )
         c1 = coords1.ctypes.data_as( POINTER(c_double) )
+        coords2 = np.ascontiguousarray( coords2, dtype=np.float64 )
         c2 = coords2.ctypes.data_as( POINTER(c_double) )
 
         # allocate C output
@@ -594,7 +600,9 @@ class IRA(algo):
         n2 = c_int(nat2)
         t1 = u_typ1.ctypes.data_as( POINTER(c_int) )
         t2 = u_typ2.ctypes.data_as( POINTER(c_int) )
+        coords1 = np.ascontiguousarray( coords1, dtype=np.float64 )
         c1 = coords1.ctypes.data_as( POINTER(c_double) )
+        coords2 = np.ascontiguousarray( coords2, dtype=np.float64 )
         c2 = coords2.ctypes.data_as( POINTER(c_double) )
         cd1 = np.intc(cand1).ctypes.data_as( POINTER(c_int) )
         cd2 = np.intc(cand2).ctypes.data_as( POINTER(c_int) )
@@ -712,7 +720,9 @@ class IRA(algo):
         n2 = c_int(nat2)
         t1 = u_typ1.ctypes.data_as( POINTER(c_int) )
         t2 = u_typ2.ctypes.data_as( POINTER(c_int) )
+        coords1 = np.ascontiguousarray( coords1, dtype=np.float64 )
         c1 = coords1.ctypes.data_as( POINTER(c_double) )
+        coords2 = np.ascontiguousarray( coords2, dtype=np.float64 )
         c2 = coords2.ctypes.data_as( POINTER(c_double) )
 
         # allocate C output
@@ -968,6 +978,7 @@ class SOFI(algo):
         # input data
         n = c_int( nat )
         t = typ.ctypes.data_as( POINTER(c_int) )
+        coords = np.ascontiguousarray( coords, dtype=np.float64 )
         c = coords.ctypes.data_as( POINTER(c_double) )
         thr = c_double( sym_thr )
         check_ih = c_bool( prescreen_ih )
@@ -1100,6 +1111,7 @@ class SOFI(algo):
         # input data
         n = c_int( nat )
         t = typ.ctypes.data_as( POINTER(c_int) )
+        coords = np.ascontiguousarray( coords, dtype=np.float64 )
         c = coords.ctypes.data_as( POINTER(c_double) )
         thr = c_double( sym_thr )
         check_ih = c_bool( prescreen_ih )
@@ -1167,6 +1179,7 @@ class SOFI(algo):
         """
         # input data
         n = c_int( nm_in )
+        mat_list = np.ascontiguousarray( mat_list, dtype=np.float64 )
         mats = mat_list.ctypes.data_as( POINTER(c_double) )
         cverb = c_bool( verb )
         cerr = c_int()
@@ -1234,6 +1247,7 @@ class SOFI(algo):
         """
         # input data
         n_m = c_int( nm_in )
+        mat_list = np.ascontiguousarray( mat_list, dtype=np.float64 )
         mats = mat_list.ctypes.data_as( POINTER(c_double) )
         n_op=nm_in
         nl = n_op+1
@@ -1313,6 +1327,7 @@ class SOFI(algo):
         """
 
         # input data
+        rmat = np.ascontiguousarray( rmat, dtype=np.float64 )
         mat = rmat.ctypes.data_as( POINTER(c_double) )
 
         # output
@@ -1387,7 +1402,9 @@ class SOFI(algo):
         """
         # input data
         n_m = c_int( n_mat )
+        mat_list = np.ascontiguousarray( mat_list, dtype=np.float64 )
         mats = mat_list.ctypes.data_as( POINTER(c_double) )
+        b_field = np.ascontiguousarray( b_field, dtype=np.float64 )
         bf = b_field.ctypes.data_as( POINTER(c_double) )
         # output
         n_out=c_int()
@@ -1455,8 +1472,10 @@ class SOFI(algo):
         # input data
         n = c_int( nat )
         t = typ.ctypes.data_as( POINTER(c_int) )
+        coords = np.ascontiguousarray( coords, dtype=np.float64 )
         c = coords.ctypes.data_as( POINTER(c_double) )
         n_m = c_int( nm_in )
+        mat_list = np.ascontiguousarray( mat_list, dtype=np.float64 )
         mats = mat_list.ctypes.data_as( POINTER(c_double) )
 
         # output data
@@ -1531,8 +1550,10 @@ class SOFI(algo):
         #input
         n = c_int( nat )
         t = typ.ctypes.data_as( POINTER(c_int) )
+        coords = np.ascontiguousarray( coords, dtype=np.float64 )
         c = coords.ctypes.data_as( POINTER(c_double) )
         nm = c_int( nm_in )
+        mat_list = np.ascontiguousarray( mat_list, dtype=np.float64 )
         mats = mat_list.ctypes.data_as( POINTER(c_double) )
 
         # output
@@ -1607,7 +1628,9 @@ class SOFI(algo):
         #input
         n = c_int( nat )
         t = typ.ctypes.data_as( POINTER(c_int) )
+        coords = np.ascontiguousarray( coords, dtype=np.float64 )
         c = coords.ctypes.data_as( POINTER(c_double) )
+        theta = np.ascontiguousarray( theta, dtype=np.float64 )
         r = theta.ctypes.data_as( POINTER(c_double) )
 
         # output
@@ -1669,6 +1692,7 @@ class SOFI(algo):
 
         """
         c_op=op.encode()
+        axis = np.ascontiguousarray( axis, dtype=np.float64 )
         c_ax = axis.ctypes.data_as(POINTER(c_double))
         c_angle = c_double(angle)
 
@@ -1723,6 +1747,7 @@ class SOFI(algo):
 
         #input
         nm = c_int( nm_in )
+        mat_list = np.ascontiguousarray( mat_list, dtype=np.float64 )
         mats = mat_list.ctypes.data_as( POINTER(c_double) )
 
         # output
@@ -1774,7 +1799,9 @@ class SOFI(algo):
         """
 
         # input
+        m1 = np.ascontiguousarray( m1, dtype=np.float64 )
         mc1 = m1.ctypes.data_as(POINTER(c_double))
+        m2 = np.ascontiguousarray( m2, dtype=np.float64 )
         mc2 = m2.ctypes.data_as(POINTER(c_double))
 
         # output
@@ -1812,6 +1839,7 @@ class SOFI(algo):
         """
         #input
         n = c_int( nat )
+        coords = np.ascontiguousarray( coords, dtype=np.float64 )
         c = coords.ctypes.data_as( POINTER(c_double) )
 
         # output
