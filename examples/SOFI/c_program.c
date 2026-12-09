@@ -148,7 +148,7 @@ int main( void ){
   int m=0;
   int mm=0;
   int mp=0;
-  char this_op[1]="";
+  char this_op[2]="";
   for ( int i=0; i<nmat; i++)
   {
     printf( " idx: %d\n", i+1 );
