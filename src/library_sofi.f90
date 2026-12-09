@@ -460,14 +460,16 @@ subroutine libira_analmat( c_rmat, c_op, n, p, c_ax, angle, cerr )bind(C,name="l
   !! local mem
   integer :: i, m, ierr
   character(len=1) :: op
+  real( c_double ), dimension(3,3) :: frmat
 
   !! connect c to f
   call c_f_pointer( c_rmat, rmat, [3,3] )
-  rmat = transpose(rmat)
+  !! receive C-style array, transpose into local memory: the input is not modified
+  frmat = transpose(rmat)
   call c_f_pointer( c_op, op_fptr, [2] )
   call c_f_pointer( c_ax, ax, [3] )
 
-  call sofi_analmat( rmat, op, n, p, ax, angle, ierr )
+  call sofi_analmat( frmat, op, n, p, ax, angle, ierr )
   cerr = int(ierr, c_int )
   if( ierr /= 0 )then
      write(*,*) "at:",__FILE__,"line:",__LINE__
