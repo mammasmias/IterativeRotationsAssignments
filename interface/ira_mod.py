@@ -314,7 +314,7 @@ class IRA(algo):
         :type found: np.ndarray( n2, dtype = int )
 
         :param dists: array of cost matrix values that have been assigned
-        :type dists: np.ndarray( n1, dtype = float )
+        :type dists: np.ndarray( n2, dtype = float )
 
         """
         # convert input to C-style
@@ -331,7 +331,7 @@ class IRA(algo):
             [ c_int, c_int, POINTER(c_double), \
               POINTER(POINTER(c_int*n2)), POINTER(POINTER(c_double*n2)) ]
         # call
-        self.lib.libira_cshda_from_cost( n1_c, n2_c, cost_c, pointer(found_c), pointer(dists_c) )
+        self.lib.libira_cshda_from_cost( n2_c, n1_c, cost_c, pointer(found_c), pointer(dists_c) )
         # output
         found=np.ndarray(n2, dtype=int)
         dists=np.ndarray(n2, dtype=float)
@@ -894,8 +894,12 @@ class SOFI(algo):
     """
 
     # nmax is imposed by sofi_tools.f90; it gives the maximal number of symmetries
-    # if you need more than than then change in sofi_tools.f90 and here, and recompile sofi
-    _nmax=400
+    # if you need more than that then change in sofi_tools.f90 and recompile
+    def __init__(self, shlib='' ):
+        super().__init__( shlib )
+        self.lib.libira_get_nmax.restype = c_int
+        self.lib.libira_get_nmax.argtypes=[]
+        self._nmax = self.lib.libira_get_nmax()
 
     def compute(self, nat, typ_in, coords, sym_thr, origin=None, prescreen_ih=False ):
         """
@@ -988,7 +992,7 @@ class SOFI(algo):
         nmat = c_int()
         mat_data = (c_double*9*nmax)()
         perm_data = (c_int*nat*nmax)()
-        op_data = (c_char*1*nmax)()
+        op_data = (c_char*1*(nmax+1))()
         n_data = (c_int*nmax)()
         p_data = (c_int*nmax)()
         ax_data = (c_double*3*nmax)()
@@ -1004,7 +1008,7 @@ class SOFI(algo):
         self.lib.libira_compute_all.argtypes = \
             [ c_int, POINTER(c_int), POINTER(c_double), c_double, c_bool, \
               POINTER(c_int), POINTER(POINTER(c_double*9*nmax)), POINTER(POINTER(c_int*nat*nmax)), \
-              POINTER(POINTER(c_char*1*nmax)), POINTER(POINTER(c_int*nmax)), POINTER(POINTER(c_int*nmax)), \
+              POINTER(POINTER(c_char*1*(nmax+1))), POINTER(POINTER(c_int*nmax)), POINTER(POINTER(c_int*nmax)), \
               POINTER(POINTER(c_double*3*nmax)), POINTER(POINTER(c_double*nmax)), POINTER(POINTER(c_double*nmax)), \
               POINTER(POINTER(c_char*11)), POINTER(c_int), POINTER(POINTER(c_double*3*nmax)), POINTER(c_int) ]
         self.lib.libira_compute_all.restype=None

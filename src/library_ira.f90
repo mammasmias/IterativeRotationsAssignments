@@ -54,9 +54,9 @@
 !!
 !! C-header:
 !! ~~~~~~~~~~~~~~~{.c}
-!! void libira_cshda( int nat1, int *typ1, double *coords1, \
-!!                 int nat2, int *typ2, double *coords2, \
-!!                 double thr, int **found, double **dists);
+!! void libira_cshda( int nat1, const int *typ1, const double *coords1, \
+!!                    int nat2, const int *typ2, const double *coords2, \
+!!                    double thr, int **found, double **dists);
 !! ~~~~~~~~~~~~~~~
 !!
 subroutine libira_cshda( nat1, typ1, coords1, nat2, typ2, coords2, thr, found, dists )&
@@ -65,39 +65,30 @@ subroutine libira_cshda( nat1, typ1, coords1, nat2, typ2, coords2, thr, found, d
   use ira_mod, only: cshda
   implicit none
   integer(c_int),   value, intent(in) :: nat1
-  type( c_ptr ),    value, intent(in) :: typ1
-  type( c_ptr ),    value, intent(in) :: coords1
+  integer(c_int),          intent(in) :: typ1(nat1)
+  real( c_double ),        intent(in) :: coords1(3,nat1)
   integer(c_int),   value, intent(in) :: nat2
-  type( c_ptr ),    value, intent(in) :: typ2
-  type( c_ptr ),    value, intent(in) :: coords2
+  integer(c_int),          intent(in) :: typ2(nat2)
+  real( c_double ),        intent(in) :: coords2(3,nat2)
   real( c_double ), value, intent(in) :: thr
   !!
   type( c_ptr ), intent(in) :: found
   type( c_ptr ), intent(in) :: dists
 
   !! f ptrs
-  integer(c_int), dimension(:), pointer :: p_typ1, p_typ2, p_found
-  real( c_double ), dimension(:,:), pointer :: p_coords1, p_coords2
+  integer(c_int), dimension(:), pointer :: p_found
   real( c_double ), dimension(:), pointer :: p_dists
 
   !! local f memory
   real(c_double) :: some_thr
 
-  integer :: i
-
   !! connect c ptrs to f
-  call c_f_pointer( typ1, p_typ1, [nat1] )
-  call c_f_pointer( typ2, p_typ2, [nat2] )
-
-  call c_f_pointer( coords1, p_coords1, [3,nat1] )
-  call c_f_pointer( coords2, p_coords2, [3,nat2] )
-
   call c_f_pointer( found, p_found, [nat2] )
   call c_f_pointer( dists, p_dists, [nat2] )
 
   some_thr=thr
 
-  call cshda( nat1, p_typ1, p_coords1, nat2, p_typ2, p_coords2, some_thr, &
+  call cshda( nat1, typ1, coords1, nat2, typ2, coords2, some_thr, &
        p_found, p_dists )
 
   !! output C-style indices, starting at 0
@@ -125,7 +116,7 @@ end subroutine libira_cshda
 !!
 !! C-header:
 !!~~~~~~~~~~~~~~~~{.c}
-!! void libira_cshda_from_cost( int n2, int n1, double* cost, \
+!! void libira_cshda_from_cost( int n2, int n1, const double* cost, \
 !!                              int** found, double** dists );
 !!~~~~~~~~~~~~~~~~
 subroutine libira_cshda_from_cost( n2, n1, cost, found, dists )bind(C,name="libira_cshda_from_cost")
@@ -134,15 +125,13 @@ subroutine libira_cshda_from_cost( n2, n1, cost, found, dists )bind(C,name="libi
   implicit none
   integer(c_int), value, intent(in) :: n2
   integer(c_int), value, intent(in) :: n1
-  type(c_ptr), value, intent(in) :: cost
+  real(c_double),     intent(in) :: cost(n2,n1)
   type(c_ptr), intent(in) :: found
   type(c_ptr), intent(in) :: dists
 
   integer(c_int), pointer :: p_found(:) => null()
   real(c_double), pointer :: p_dists(:) => null()
-  real(c_double), pointer :: p_cost(:,:) => null()
 
-  call c_f_pointer( cost, p_cost, [n2,n1] )
   call c_f_pointer( found, p_found, [n2] )
   call c_f_pointer( dists, p_dists, [n2] )
   ! block
@@ -155,13 +144,13 @@ subroutine libira_cshda_from_cost( n2, n1, cost, found, dists )bind(C,name="libi
   !   do i = 1, n1
   !      write(*,"(i3,':',1x)",advance="no") i
   !      do j = 1, n2
-  !         write(*,"(f7.4, 1x)",advance="no") p_cost(j ,i)
+  !         write(*,"(f7.4, 1x)",advance="no") cost(j ,i)
   !      end do
   !      write(*,*)
   !   end do
   ! end block
 
-  call cshda_from_cost( n2, n1, p_cost, p_found, p_dists )
+  call cshda_from_cost( n2, n1, cost, p_found, p_dists )
   ! output C-style indices, starting at 0
   p_found = p_found - 1
 end subroutine libira_cshda_from_cost
@@ -191,9 +180,9 @@ end subroutine libira_cshda_from_cost
 !!
 !! C-header:
 !! ~~~~~~~~~~~~~~~{.c}
-!! void libira_cshda_pbc( int nat1, int *typ1, double *coords1, \
-!!                     int nat2, int *typ2, double *coords2, double * lat2, \
-!!                     double thr, int **found, double **dists);
+!! void libira_cshda_pbc( int nat1, const int *typ1, const double *coords1, \
+!!                        int nat2, const int *typ2, const double *coords2, const double * lat2, \
+!!                        double thr, int **found, double **dists);
 !! ~~~~~~~~~~~~~~~
 !!
 subroutine libira_cshda_pbc( nat1, typ1, coords1, nat2, typ2, coords2, lat, thr, found, dists )&
@@ -203,36 +192,28 @@ subroutine libira_cshda_pbc( nat1, typ1, coords1, nat2, typ2, coords2, lat, thr,
   use ira_mod, only: cshda_pbc
   implicit none
   integer(c_int), value, intent(in) :: nat1
-  type( c_ptr ), value, intent(in) :: typ1
-  type( c_ptr ), value, intent(in) :: coords1
+  integer(c_int),        intent(in) :: typ1(nat1)
+  real( c_double ),      intent(in) :: coords1(3,nat1)
   integer(c_int), value, intent(in) :: nat2
-  type( c_ptr ), value, intent(in) :: typ2
-  type( c_ptr ), value, intent(in) :: coords2
-  type( c_ptr ), value, intent(in) :: lat
+  integer(c_int),        intent(in) :: typ2(nat2)
+  real( c_double ),      intent(in) :: coords2(3,nat2)
+  real( c_double ),      intent(in) :: lat(3,3)
   real( c_double ), value, intent(in) :: thr
   !!
   type( c_ptr ), intent(in) :: found
   type( c_ptr ), intent(in) :: dists
 
   !! f ptrs
-  integer(c_int), dimension(:), pointer :: p_typ1, p_typ2, p_found
-  real( c_double ), dimension(:,:), pointer :: p_coords1, p_coords2
-  real( c_double ), dimension(:), pointer :: p_dists, p_lat
+  integer(c_int), dimension(:), pointer :: p_found
+  real( c_double ), dimension(:), pointer :: p_dists
 
   !! local f memory
   real(c_double), dimension(3,3) :: f_lat
   real(c_double) :: some_thr
 
 
-  !! connect c ptrs to f
-  call c_f_pointer( typ1, p_typ1, [nat1] )
-  call c_f_pointer( typ2, p_typ2, [nat2] )
-  call c_f_pointer( coords1, p_coords1, [3,nat1] )
-  call c_f_pointer( coords2, p_coords2, [3,nat2] )
-  call c_f_pointer( lat, p_lat, [9] )
-  f_lat = reshape( p_lat, [3,3] )
   !! receive C-style array, do transpose
-  f_lat = transpose( f_lat )
+  f_lat = transpose( lat )
 
   ! write(*,*) "Received lattice vectors:"
   ! write(*,*) "vec 1:", f_lat(1,:)
@@ -244,7 +225,7 @@ subroutine libira_cshda_pbc( nat1, typ1, coords1, nat2, typ2, coords2, lat, thr,
 
   some_thr=thr
 
-  call cshda_pbc( nat1, p_typ1, p_coords1, nat2, p_typ2, p_coords2, f_lat, &
+  call cshda_pbc( nat1, typ1, coords1, nat2, typ2, coords2, f_lat, &
        some_thr, p_found, p_dists )
 
   !! output C-style array, strating indices at 0
@@ -286,10 +267,10 @@ end subroutine libira_cshda_pbc
 !!
 !! C-header:
 !! ~~~~~~~~~~~~~~~{.c}
-!! void libira_match(int nat1, int *typ1, double *coords1, int *cand1,\
-!!                int nat2, int *typ2, double *coords2, int *cand2, \
-!!                double km_factor, double **rmat, double **tr, \
-!!                int **perm, double *hd, int *cerr);
+!! void libira_match(int nat1, const int *typ1, const double *coords1, const int *cand1,\
+!!                   int nat2, const int *typ2, const double *coords2, const int *cand2, \
+!!                   double km_factor, double **rmat, double **tr, \
+!!                   int **perm, double *hd, int *cerr);
 !! ~~~~~~~~~~~~~~~
 subroutine libira_match( nat1, typ1, coords1, candidate1, &
      nat2, typ2, coords2, candidate2, &
@@ -299,13 +280,13 @@ subroutine libira_match( nat1, typ1, coords1, candidate1, &
   use ira_mod, only: ira_unify, svdrot_m
   implicit none
   integer(c_int), value, intent(in) :: nat1
-  type( c_ptr ), value,  intent(in) :: typ1
-  type( c_ptr ), value,  intent(in) :: coords1
-  type( c_ptr ), value,  intent(in) :: candidate1
+  integer(c_int),        intent(in) :: typ1(nat1)
+  real( c_double ),      intent(in) :: coords1(3,nat1)
+  integer(c_int),        intent(in) :: candidate1(nat1)
   integer(c_int), value, intent(in) :: nat2
-  type( c_ptr ), value,  intent(in) :: typ2
-  type( c_ptr ), value,  intent(in) :: coords2
-  type( c_ptr ), value,  intent(in) :: candidate2
+  integer(c_int),        intent(in) :: typ2(nat2)
+  real( c_double ),      intent(in) :: coords2(3,nat2)
+  integer(c_int),        intent(in) :: candidate2(nat2)
   real( c_double ), value, intent(in) :: kmax_factor
   !!
   type( c_ptr ), intent(in) :: rotation
@@ -315,8 +296,7 @@ subroutine libira_match( nat1, typ1, coords1, candidate1, &
   integer( c_int ), intent(out) :: cerr
 
   !! f ptrs
-  integer(c_int), dimension(:), pointer :: p_typ1, p_typ2, p_c1, p_c2, p_perm
-  real( c_double ), dimension(:,:), pointer :: p_coords1, p_coords2
+  integer(c_int), dimension(:), pointer :: p_perm
   real( c_double ), dimension(:,:), pointer :: p_matrix
   real(c_double), dimension(:), pointer :: p_tr
 
@@ -328,20 +308,13 @@ subroutine libira_match( nat1, typ1, coords1, candidate1, &
   real( c_double ) :: pp
 
   !! connect c ptrs to f
-  call c_f_pointer( typ1, p_typ1, [nat1] )
-  call c_f_pointer( typ2, p_typ2, [nat2] )
-  call c_f_pointer( coords1, p_coords1, [3,nat1] )
-  call c_f_pointer( coords2, p_coords2, [3,nat2] )
-  call c_f_pointer( candidate1, p_c1, [nat1] )
-  call c_f_pointer( candidate2, p_c2, [nat2] )
-
   call c_f_pointer( rotation, p_matrix, [3,3] )
   call c_f_pointer( translation, p_tr, [3] )
   call c_f_pointer( permutation, p_perm, [nat2] )
 
   !! get apx
-  call ira_unify( nat1, p_typ1, p_coords1, p_c1, &
-       nat2, p_typ2, p_coords2, p_c2, &
+  call ira_unify( nat1, typ1, coords1, candidate1, &
+       nat2, typ2, coords2, candidate2, &
        kmax_factor, p_matrix, p_tr, p_perm, hd, ierr )
   cerr = int( ierr, c_int )
   ! write(*,*) "HD after unify",hd
@@ -352,14 +325,14 @@ subroutine libira_match( nat1, typ1, coords1, candidate1, &
   end if
 
   !! transform
-  ftyp2(:) = p_typ2(p_perm(:))
-  fcoords2(:,:) = p_coords2(:,p_perm(:))
+  ftyp2(:) = typ2(p_perm(:))
+  fcoords2(:,:) = coords2(:,p_perm(:))
   do i = 1, nat2
      fcoords2(:,i) = matmul( p_matrix, fcoords2(:,i)) + p_tr
   end do
 
   !! call svd
-  call svdrot_m( nat1, p_typ1, p_coords1, &
+  call svdrot_m( nat1, typ1, coords1, &
        nat1, ftyp2(1:nat1), fcoords2(:,1:nat1), &
        srot, str, ierr )
   if( ierr /= 0 ) then
@@ -375,7 +348,7 @@ subroutine libira_match( nat1, typ1, coords1, candidate1, &
   !! measure dH
   pp=0.0_c_double
   do i = 1, nat1
-     rdum = p_coords1(:,i) - fcoords2(:,i)
+     rdum = coords1(:,i) - fcoords2(:,i)
      pp = max( pp, norm2(rdum) )
   end do
   hd=pp
@@ -409,8 +382,8 @@ end subroutine libira_match
 !!
 !! C-header:
 !!~~~~~~~~~~~~~~~~~~~~~~~~{.c}
-!! void libira_svdrot( int nat1, int* typ1, double* coords1,
-!!                     int nat2, int* typ2, double* coords2,
+!! void libira_svdrot( int nat1, const int* typ1, const double* coords1,
+!!                     int nat2, const int* typ2, const double* coords2,
 !!                     double** rotation, double** translation, int* ierr )
 !!~~~~~~~~~~~~~~~~~~~~~~~~
 subroutine libira_svdrot( nat1, typ1, coords1, nat2, typ2, coords2, rotation, translation, ierr )&
@@ -420,28 +393,22 @@ subroutine libira_svdrot( nat1, typ1, coords1, nat2, typ2, coords2, rotation, tr
   use ira_mod, only: svdrot_m
   implicit none
   integer(c_int), value, intent(in) :: nat1
-  type( c_ptr ),  value, intent(in) :: typ1
-  type( c_ptr ),  value, intent(in) :: coords1
+  integer(c_int),        intent(in) :: typ1(nat1)
+  real( c_double ),      intent(in) :: coords1(3,nat1)
   integer(c_int), value, intent(in) :: nat2
-  type( c_ptr ),  value, intent(in) :: typ2
-  type( c_ptr ),  value, intent(in) :: coords2
+  integer(c_int),        intent(in) :: typ2(nat2)
+  real( c_double ),      intent(in) :: coords2(3,nat2)
   type( c_ptr ),         intent(in) :: rotation
   type( c_ptr ),         intent(in) :: translation
   integer(c_int),        intent(out) :: ierr
 
-  integer(c_int), pointer :: p_typ1(:)=>null(), p_typ2(:)=>null()
-  real( c_double ), pointer :: p_coords1(:,:)=>null(), p_coords2(:,:)=>null()
   real(c_double), pointer :: p_rmat(:,:)=>null(), p_tr(:)=>null()
   real(rp) :: rmat(3,3), tr(3)
 
-  call c_f_pointer( typ1, p_typ1, [nat1] )
-  call c_f_pointer( typ2, p_typ2, [nat2] )
-  call c_f_pointer( coords1, p_coords1, [3,nat1] )
-  call c_f_pointer( coords2, p_coords2, [3,nat2] )
   call c_f_pointer( rotation, p_rmat, [3,3] )
   call c_f_pointer( translation, p_tr, [3] )
 
-  call svdrot_m( nat1, p_typ1, p_coords1, nat2, p_typ2, p_coords2, rmat, tr, ierr )
+  call svdrot_m( nat1, typ1, coords1, nat2, typ2, coords2, rmat, tr, ierr )
   ! return C-style data
   p_rmat = real( rmat, kind=c_double )
   p_rmat = transpose( p_rmat )
@@ -469,9 +436,9 @@ end subroutine libira_svdrot
 !!
 !! C-header:
 !!~~~~~~~~~~~~~{.c}
-!! void libira_cshda_svd( int nat1, int* typ1, double* coords1,
-!!                        int nat2, int* typ2, double* coords2,
-!!                        double dthr, int recenter,
+!! void libira_cshda_svd( int nat1, const int* typ1, const double* coords1,
+!!                        int nat2, const int* typ2, const double* coords2,
+!!                        double dthr, bool recenter,
 !!                        int** perm, double** dists,
 !!                        double** rmat, double** tr, int* ierr );
 !!~~~~~~~~~~~~~
@@ -482,11 +449,11 @@ subroutine libira_cshda_svd(nat1, typ1, coords1, nat2, typ2, coords2, &
   use ira_mod, only: cshda_svd
   implicit none
   integer(c_int), value, intent(in) :: nat1
-  type( c_ptr ),  value, intent(in) :: typ1
-  type( c_ptr ),  value, intent(in) :: coords1
+  integer(c_int),        intent(in) :: typ1(nat1)
+  real( c_double ),      intent(in) :: coords1(3,nat1)
   integer(c_int), value, intent(in) :: nat2
-  type( c_ptr ),  value, intent(in) :: typ2
-  type( c_ptr ),  value, intent(in) :: coords2
+  integer(c_int),        intent(in) :: typ2(nat2)
+  real( c_double ),      intent(in) :: coords2(3,nat2)
   real(c_double), value, intent(in) :: dthr
   logical(c_bool), value, intent(in) :: recenter
   type( c_ptr ),         intent(in) :: perm
@@ -495,25 +462,19 @@ subroutine libira_cshda_svd(nat1, typ1, coords1, nat2, typ2, coords2, &
   type( c_ptr ),         intent(in) :: tr
   integer(c_int),        intent(out) :: ierr
 
-  integer(c_int), pointer :: p_typ1(:)=>null(), p_typ2(:)=>null()
-  real( c_double ), pointer :: p_coords1(:,:)=>null(), p_coords2(:,:)=>null()
   real(c_double), pointer :: p_rmat(:,:)=>null(), p_tr(:)=>null()
   real(c_double), pointer :: p_dists(:)=>null()
   integer(c_int), pointer :: p_perm(:)=>null()
   real(rp) :: f_rmat(3,3), f_tr(3)
   real(rp) :: f_dists(nat2)
 
-  call c_f_pointer( typ1, p_typ1, [nat1] )
-  call c_f_pointer( typ2, p_typ2, [nat2] )
-  call c_f_pointer( coords1, p_coords1, [3,nat1] )
-  call c_f_pointer( coords2, p_coords2, [3,nat2] )
   call c_f_pointer( perm, p_perm, [nat2] )
   call c_f_pointer( dists, p_dists, [nat2] )
   call c_f_pointer( rmat, p_rmat, [3,3] )
   call c_f_pointer( tr, p_tr, [3] )
 
-  call cshda_svd( nat1, p_typ1, p_coords1, &
-       nat2, p_typ2, p_coords2, &
+  call cshda_svd( nat1, typ1, coords1, &
+       nat2, typ2, coords2, &
        real(dthr,kind=rp), logical(recenter), &
        p_perm, f_dists, f_rmat, f_tr, ierr )
   ! return C-style data
@@ -530,7 +491,7 @@ end subroutine libira_cshda_svd
 !!
 !! C header:
 !!~~~~~~~~~~~~~~~~~~~~~~~~~{.c}
-!! void libira_get_version( char *string, int *date );
+!! void libira_get_version( char *string, long *date );
 !!~~~~~~~~~~~~~~~~~~~~~~~~~
 !!
 !! @param[out] cstring(10) :: version string
