@@ -65,7 +65,7 @@
 !!
 !! C-header:
 !! ~~~~~~~~~~~~~~~{.c}
-!! void libira_compute_all( int nat, int *typ, double *coords, double sym_thr, int prescreen_ih, \
+!! void libira_compute_all( int nat, const int *typ, const double *coords, double sym_thr, bool prescreen_ih, \
 !!                       int *n_mat, double **mat_data, int **perm_data, \
 !!                       char **op_data, int **n_data, int **p_data,       \
 !!                       double **ax_data, double **angle_data, double **dHausdorff_data, char **pg, \
@@ -83,8 +83,8 @@ subroutine libira_compute_all( nat, typ, coords, sym_thr, prescreen_ih, &
   use m_sofi_routines, only: sofi_compute_all
   implicit none
   integer( c_int ), value, intent(in) :: nat
-  type( c_ptr ), value, intent(in) :: typ
-  type( c_ptr ), value, intent(in) :: coords
+  integer( c_int ),        intent(in) :: typ(nat)
+  real( c_double ),        intent(in) :: coords(3,nat)
   real( c_double ), value, intent(in) :: sym_thr
   logical( c_bool ), value, intent(in) :: prescreen_ih
 
@@ -102,9 +102,7 @@ subroutine libira_compute_all( nat, typ, coords, sym_thr, prescreen_ih, &
   type( c_ptr ), intent(in) :: prin_ax
   integer( c_int ), intent(out) :: cerr
 
-  !! pointers for c input arrays
-  integer(c_int), dimension(:), pointer :: ptyp
-  real( c_double), dimension(:,:), pointer :: pcoords
+  !! pointers for c output arrays
   real( c_double ), dimension(:,:,:), pointer :: pmat_list
   integer( c_int ), dimension(:,:), pointer :: pperm_list
   integer( c_int ), dimension(:), pointer :: pn_list
@@ -129,11 +127,6 @@ subroutine libira_compute_all( nat, typ, coords, sym_thr, prescreen_ih, &
   ! write(*,*) "entering lib"
   !! local arrays for computation
 
-  !!
-  !! receive input
-  !!
-  call c_f_pointer( typ, ptyp, [nat] )
-  call c_f_pointer( coords, pcoords, [3,nat] )
   early_ih = logical( prescreen_ih )
   !!
   !! set pointers from c to f
@@ -151,7 +144,7 @@ subroutine libira_compute_all( nat, typ, coords, sym_thr, prescreen_ih, &
   !!
   !! compute SOFI
   !!
-  call sofi_compute_all( nat, ptyp, pcoords, sym_thr, early_ih, &
+  call sofi_compute_all( nat, typ, coords, sym_thr, early_ih, &
        nb, pmat_list, pperm_list, &
        fop_list, pn_list, pp_list, &
        pax_list, pangle_list, pdHausdorff_list, f_pg, np, pprin_ax, ierr )
@@ -212,14 +205,14 @@ end subroutine libira_compute_all
 !! @param[in] sym_thr             :: threshold for finding symmetries
 !!                                   (not taken into account when making combinations)
 !! @param[in] prescreen_ih        :: logical flag to check early termniation for Ih or not
-!! @param[in] n_mat               :: number of symmetries found
+!! @param[out] n_mat               :: number of symmetries found
 !! @param[in] mat_list(3,3,nmax)  :: symmetry matrices in C format
 !! @param[out] cerr               :: negative on error, zero otherwise
 !! @returns n_mat, mat_list, cerr
 !!
 !! C header:
 !!~~~~~~~~~~~~~~~{.c}
-!! void libira_get_symm_ops( int nat, int *typ, double *coords, double symm_thr, bool prescreen_ih, \
+!! void libira_get_symm_ops( int nat, const int *typ, const double *coords, double symm_thr, bool prescreen_ih, \
 !!                        int *n_mat, double **mat_list, int *cerr );
 !!~~~~~~~~~~~~~~~
 !!
@@ -231,8 +224,8 @@ subroutine libira_get_symm_ops(nat, typ, coords, symm_thr, prescreen_ih, n_mat, 
   implicit none
   !! "input" structure
   integer( c_int ), value, intent(in) :: nat
-  type( c_ptr ),    value, intent(in) :: typ
-  type( c_ptr ),    value, intent(in) :: coords
+  integer( c_int ),        intent(in) :: typ(nat)
+  real( c_double ),        intent(in) :: coords(3,nat)
   real( c_double ), value, intent(in) :: symm_thr
   logical( c_bool ), value, intent(in) :: prescreen_ih
   !! "output"
@@ -241,8 +234,6 @@ subroutine libira_get_symm_ops(nat, typ, coords, symm_thr, prescreen_ih, n_mat, 
   integer( c_int ), intent(out) :: cerr
 
   !! F pointers
-  integer(c_int), dimension(:), pointer :: ptr_typ
-  real(c_double), dimension(:,:), pointer :: ptr_coords
   real( c_double), dimension(:,:,:), pointer :: ptr_op
   !! memory in f
   integer(c_int) :: n, i
@@ -251,17 +242,12 @@ subroutine libira_get_symm_ops(nat, typ, coords, symm_thr, prescreen_ih, n_mat, 
 
   ! write(*,*) 'enter symmop'
   n_mat = 0_c_int
-  !!
-  !! receive input
-  !!
-  call c_f_pointer( typ, ptr_typ, [nat] )
-  call c_f_pointer( coords, ptr_coords, [3,nat] )
 
   call c_f_pointer( mat_list, ptr_op, [3,3,nmax] )
 
   early_ih = logical( prescreen_ih )
 
-  call sofi_get_symmops( nat, ptr_typ, ptr_coords, symm_thr, early_ih, n, ptr_op, ierr )
+  call sofi_get_symmops( nat, typ, coords, symm_thr, early_ih, n, ptr_op, ierr )
   cerr = int( ierr, c_int )
   if( ierr /= 0 ) then
      write(*,*) "at",__FILE__,"line:",__LINE__
@@ -286,7 +272,7 @@ end subroutine libira_get_symm_ops
 !! This is a wrapper to sofi_get_pg() from sofi_routines.f90
 !!
 !! @param[in] n_mat   :: number of matrices
-!! @param[in] cptr_op_list(3,3,n_mat) :: list of matrices in C order
+!! @param[in] mat_data(3,3,n_mat) :: list of matrices in C order
 !! @param[in] ppg     :: point group
 !! @param[in] npx     :: size of principal axes list
 !! @param[in] px      :: list of principal axes
@@ -296,15 +282,15 @@ end subroutine libira_get_symm_ops
 !!
 !! C-header:
 !!~~~~~~~~~~~~~~{.c}
-!! void libira_get_pg( int n_mat, double *mat_data, char **pg, int* n_prin_ax, double **prin_ax, int verb, int *cerr);
+!! void libira_get_pg( int n_mat, const double *mat_data, char **pg, int* n_prin_ax, double **prin_ax, bool verb, int *cerr);
 !!~~~~~~~~~~~~~~
 !!
-subroutine libira_get_pg( n_mat, cptr_op_list, ppg, npx, px, verbose, cerr )bind(C, name="libira_get_pg")
+subroutine libira_get_pg( n_mat, mat_data, ppg, npx, px, verbose, cerr )bind(C, name="libira_get_pg")
   use, intrinsic :: iso_c_binding
   use m_sofi_routines, only: sofi_get_pg
   implicit none
   integer( c_int ), value, intent(in) :: n_mat
-  type( c_ptr ), value, intent(in) :: cptr_op_list
+  real( c_double ),        intent(in) :: mat_data(3,3,n_mat)
   !! c ptr to write output
   type( c_ptr ), intent(in) :: ppg
   integer( c_int ), intent(out) :: npx
@@ -313,26 +299,19 @@ subroutine libira_get_pg( n_mat, cptr_op_list, ppg, npx, px, verbose, cerr )bind
   integer( c_int ), intent(out) :: cerr
 
   !! f pointers
-  real( c_double ), dimension(:,:), pointer :: p_lvl2
-  real(c_double), dimension(:,:,:), pointer :: op_list
-  ! character(len=10, kind=c_char), pointer :: str
   character(len=1, kind=c_char), dimension(:), pointer :: pg_char
   real( c_double ), dimension(:,:), pointer :: prin_ax
+  real(c_double), allocatable :: op_list(:,:,:)
   !! local
   integer :: i, n, ierr, n_prin
   character(len=10) :: pg
   logical :: verb
 
-  !! receive input
-  call c_f_pointer( cptr_op_list, p_lvl2, [9,n_mat])
-
-
   !! put the array into proper fortran shape
   allocate( op_list(1:3,1:3,1:n_mat))
   do n = 1, n_mat
-     op_list(:,:,n)=reshape( p_lvl2(:,n),[3,3])
      !! transpose because it is C-style on input
-     op_list(:,:,n) = transpose( op_list(:,:,n) )
+     op_list(:,:,n) = transpose( mat_data(:,:,n) )
   end do
 
   call c_f_pointer( ppg, pg_char, [11] )
@@ -357,32 +336,30 @@ subroutine libira_get_pg( n_mat, cptr_op_list, ppg, npx, px, verbose, cerr )bind
 end subroutine libira_get_pg
 
 
-subroutine libira_unique_ax_angle( n_mat, cptr_mat_list, op_out, ax_out, angle_out, cerr ) &
+subroutine libira_unique_ax_angle( n_mat, mat_data, op_out, ax_out, angle_out, cerr ) &
      bind(C,name="libira_unique_ax_angle")
   use, intrinsic :: iso_c_binding
   use m_sofi_routines, only: sofi_unique_ax_angle
   use m_ira_error
   implicit none
   integer(c_int), value, intent(in) :: n_mat
-  type( c_ptr ), value, intent(in) :: cptr_mat_list
+  real( c_double ),      intent(in) :: mat_data(3,3,n_mat)
 
   type( c_ptr ), intent(in) :: op_out
   type( c_ptr ), intent(in) :: ax_out
   type( c_ptr ), intent(in) :: angle_out
   integer( c_int ), intent(out) :: cerr
 
-  real( c_double ), dimension(:,:), pointer :: p_lvl2
-  real(c_double), dimension(:,:,:), pointer :: mat_list
   real( c_double ), dimension(:,:), pointer :: ptr_ax
   real( c_double ), dimension(:), pointer :: ptr_angle
   character(len=1, kind=c_char), dimension(:), pointer :: op_char
+  real(c_double), allocatable :: mat_list(:,:,:)
 
   integer :: i, n, m, len_opstr, ierr
   character(len=1), dimension(n_mat) :: fop_list
   character(len=1) :: this_op
 
-  !! receive input
-  call c_f_pointer( cptr_mat_list, p_lvl2, [9,n_mat] )
+  !! connect output
   call c_f_pointer( ax_out, ptr_ax, [3,n_mat] )
   call c_f_pointer( angle_out, ptr_angle, [n_mat] )
 
@@ -390,9 +367,8 @@ subroutine libira_unique_ax_angle( n_mat, cptr_mat_list, op_out, ax_out, angle_o
   !! put arrays into proder fortran order
   allocate( mat_list(1:3,1:3,1:n_mat))
   do n = 1, n_mat
-     mat_list(:,:,n)=reshape( p_lvl2(:,n),[3,3])
      !! transpose becuse it's C-order on input
-     mat_list(:,:,n) = transpose(mat_list(:,:,n) )
+     mat_list(:,:,n) = transpose( mat_data(:,:,n) )
   end do
 
   call sofi_unique_ax_angle( n_mat, mat_list, fop_list, ptr_ax, ptr_angle, ierr )
@@ -424,7 +400,7 @@ end subroutine libira_unique_ax_angle
 !! Analyse the input 3x3 matrix, obtain Op n^p, axis, and angle.
 !! This is a wrapper to sofi_analmat() from sofi_routines.f90
 !!
-!! @param[in] c_rmat(3,3) :: 3x3 input matrix in C order
+!! @param[in] rmat(3,3) :: 3x3 input matrix in C order
 !! @param[in] c_op :: Schoenflies symbol of operation E, I, C, S
 !! @param[out] n :: order of operation
 !! @param[out] p :: power
@@ -435,15 +411,15 @@ end subroutine libira_unique_ax_angle
 !!
 !! C-header:
 !!~~~~~~~~~~~~~~~{.c}
-!! void libira_analmat( double *mat, char **op, int *n, int *p, double **ax, double *angle, int *cerr);
+!! void libira_analmat( const double *mat, char **op, int *n, int *p, double **ax, double *angle, int *cerr);
 !!~~~~~~~~~~~~~~~
 !!
-subroutine libira_analmat( c_rmat, c_op, n, p, c_ax, angle, cerr )bind(C,name="libira_analmat")
+subroutine libira_analmat( rmat, c_op, n, p, c_ax, angle, cerr )bind(C,name="libira_analmat")
   use, intrinsic :: iso_c_binding
   use m_sofi_routines, only: sofi_analmat
   implicit none
   !! in
-  type( c_ptr ), value, intent(in) :: c_rmat
+  real( c_double ), intent(in) :: rmat(3,3)
   !! out
   type( c_ptr ), intent(in) :: c_op
   integer(c_int), intent(out) :: n
@@ -453,7 +429,6 @@ subroutine libira_analmat( c_rmat, c_op, n, p, c_ax, angle, cerr )bind(C,name="l
   integer( c_int ), intent(out) :: cerr
 
   !! f pointers
-  real(c_double), dimension(:,:), pointer :: rmat
   real( c_double), dimension(:), pointer :: ax
   character(len=1, kind=c_char), dimension(:), pointer :: op_fptr
 
@@ -462,9 +437,7 @@ subroutine libira_analmat( c_rmat, c_op, n, p, c_ax, angle, cerr )bind(C,name="l
   character(len=1) :: op
   real( c_double ), dimension(3,3) :: frmat
 
-  !! connect c to f
-  call c_f_pointer( c_rmat, rmat, [3,3] )
-  !! receive C-style array, transpose into local memory: the input is not modified
+  !! receive C-style array, transpose into local memory
   frmat = transpose(rmat)
   call c_f_pointer( c_op, op_fptr, [2] )
   call c_f_pointer( c_ax, ax, [3] )
@@ -485,7 +458,7 @@ subroutine libira_analmat( c_rmat, c_op, n, p, c_ax, angle, cerr )bind(C,name="l
 end subroutine libira_analmat
 
 
-subroutine libira_ext_bfield( n_mat, cop_list, cb_field, n_out, cop_out )&
+subroutine libira_ext_bfield( n_mat, mat_data, b_field, n_out, cop_out )&
      bind(C, name="libira_ext_bfield")
   use, intrinsic :: iso_c_binding
   use m_sofi_routines, only: sofi_ext_Bfield
@@ -493,16 +466,12 @@ subroutine libira_ext_bfield( n_mat, cop_list, cb_field, n_out, cop_out )&
 
   !! input
   integer(c_int), value, intent(in) :: n_mat
-  type( c_ptr ), value, intent(in) :: cop_list
-  type( c_ptr ), value, intent(in) :: cb_field
+  real( c_double ),      intent(in) :: mat_data(3,3,n_mat)
+  real( c_double ),      intent(in) :: b_field(3)
   !!
   integer( c_int ), intent(out) :: n_out
   type( c_ptr ), intent(in) :: cop_out
   ! type( c_ptr ), value :: cop_out
-
-  !! f ptrs
-  real( c_double ), dimension(:,:), pointer :: p_lvl2
-  real( c_double ), dimension(:), pointer :: b_field
 
   !! f memory
   real(c_double), dimension(:,:,:), pointer :: pmat_list
@@ -513,15 +482,10 @@ subroutine libira_ext_bfield( n_mat, cop_list, cb_field, n_out, cop_out )&
   m=n_mat
 
   !! connect c to f
-  call c_f_pointer( cop_list, p_lvl2, [9,n_mat] )
-
-  call c_f_pointer( cb_field, b_field, [3] )
   call c_f_pointer( cop_out, pmat_list, [3,3,n_mat])
 
-  ! allocate( mat_list(1:3,1:3,1:n_mat))
   do n = 1, n_mat
-     mat_list(:,:,n)=reshape( p_lvl2(:,n),[3,3])
-     mat_list(:,:,n) = transpose( mat_list(:,:,n) )
+     mat_list(:,:,n) = transpose( mat_data(:,:,n) )
   end do
 
   call sofi_ext_Bfield( m, mat_list, b_field )
@@ -547,8 +511,8 @@ end subroutine libira_ext_bfield
 !!
 !! C-header:
 !!~~~~~~~~~~~~~~~~~~~~~~~{.c}
-!! void libira_get_perm( int nat, int *typ, double *coords, \
-!!                       int nmat, double *mat_data, int **perm_data, double **dHausdorff_data);
+!! void libira_get_perm( int nat, const int *typ, const double *coords, \
+!!                       int nmat, const double *mat_data, int **perm_data, double **dHausdorff_data);
 !!~~~~~~~~~~~~~~~~~~~~~~~
 !! @param[in] nat                 :: number of atoms
 !! @param[in] typ(nat)            :: atomic types
@@ -564,41 +528,32 @@ subroutine libira_get_perm( nat, typ, coords, n_mat, mat_list, perm_list, dHausd
   use m_sofi_routines, only: sofi_get_perm
   implicit none
   integer(c_int), value, intent(in) :: nat
-  type( c_ptr ),    value, intent(in) :: typ
-  type( c_ptr ),    value, intent(in) :: coords
+  integer( c_int ),      intent(in) :: typ(nat)
+  real( c_double ),      intent(in) :: coords(3,nat)
   integer( c_int ), value, intent(in) :: n_mat
-  type( c_ptr ), value,  intent(in) :: mat_list
+  real( c_double ),      intent(in) :: mat_list(3,3,n_mat)
   !! "output"
   type( c_ptr ), intent(in) :: perm_list
   type( c_ptr ), intent(in) :: dHausdorff_list
 
   !! F pointers
-  integer(c_int), dimension(:), pointer :: ptr_typ
-  real(c_double), dimension(:,:), pointer :: ptr_coords
-  real( c_double ), dimension(:,:), pointer :: p_lvl2
-  real( c_double), dimension(:,:,:), pointer :: ptr_op
   integer( c_int ), dimension(:,:), pointer :: pperm_list
   real( c_double ), dimension(:), pointer :: pdHausdorff_list
+  real( c_double), allocatable :: ptr_op(:,:,:)
 
   integer :: i
-
-  call c_f_pointer( typ, ptr_typ, [nat] )
-  call c_f_pointer( coords, ptr_coords, [3,nat] )
 
   call c_f_pointer( perm_list, pperm_list, [nat,n_mat] )
   call c_f_pointer( dHausdorff_list, pdHausdorff_list, [n_mat] )
 
-  call c_f_pointer( mat_list, p_lvl2, [9,n_mat] )
-
-  !! receive input array and reshape into fortran order
+  !! receive input array into fortran order
   allocate( ptr_op(1:3,1:3,1:n_mat))
   do i = 1, n_mat
-     ptr_op(:,:,i) = reshape( p_lvl2(:,i),[3,3])
      !! transpose because it is C-order on input
-     ptr_op(:,:,i) = transpose( ptr_op(:,:,i) )
+     ptr_op(:,:,i) = transpose( mat_list(:,:,i) )
   end do
 
-  call sofi_get_perm( nat, ptr_typ, ptr_coords, n_mat, ptr_op, pperm_list, pdHausdorff_list )
+  call sofi_get_perm( nat, typ, coords, n_mat, ptr_op, pperm_list, pdHausdorff_list )
 
   !! output C-style: start at 0 indices
   pperm_list = pperm_list - 1
@@ -610,7 +565,7 @@ end subroutine libira_get_perm
 !!
 !! C-header:
 !!~~~~~~~~~~~~~~~~~~~~{.c}
-!! void libira_get_combos( int nat, int *typ, double *coords, int nmat, double *mat_data, \
+!! void libira_get_combos( int nat, const int *typ, const double *coords, int nmat, const double *mat_data, \
 !!                         int *nmat_out, double **mat_out, int *cerr );
 !!~~~~~~~~~~~~~~~~~~~~
 !! @param[in] nat                 :: number of atoms
@@ -629,36 +584,27 @@ subroutine libira_get_combos( nat, typ, coords, n_mat_in, mat_data, n_mat_out, m
   use m_sofi_routines, only: sofi_get_combos
   implicit none
   integer(c_int), value, intent(in) :: nat
-  type( c_ptr ),    value, intent(in) :: typ
-  type( c_ptr ),    value, intent(in) :: coords
+  integer( c_int ),      intent(in) :: typ(nat)
+  real( c_double ),      intent(in) :: coords(3,nat)
   integer( c_int ), value, intent(in) :: n_mat_in
-  type( c_ptr ), value,  intent(in) :: mat_data
+  real( c_double ),      intent(in) :: mat_data(3,3,n_mat_in)
   integer( c_int ), intent(out) :: n_mat_out
   type( c_ptr ), intent(in) :: mat_out
   integer( c_int ), intent(out) :: cerr
 
 
-  integer(c_int), dimension(:), pointer :: ptr_typ
-  real(c_double), dimension(:,:), pointer :: ptr_coords
-  real( c_double ), dimension(:,:), pointer :: p_lvl2
   real( c_double), dimension(:,:,:), pointer :: pcombo_out
 
   real(c_double), dimension(3,3,nmax) :: mat_list
   integer :: i, m, ierr
 
-  call c_f_pointer( typ, ptr_typ, [nat] )
-  call c_f_pointer( coords, ptr_coords, [3,nat] )
-
-  call c_f_pointer( mat_data, p_lvl2, [9,n_mat_in] )
-
   do i = 1, n_mat_in
-     mat_list(:,:,i) = reshape( p_lvl2(:,i),[3,3])
-     mat_list(:,:,i) = transpose(mat_list(:,:,i))
+     mat_list(:,:,i) = transpose( mat_data(:,:,i) )
   end do
 
   m = n_mat_in
 
-  call sofi_get_combos( nat, ptr_typ, ptr_coords, m, mat_list, ierr )
+  call sofi_get_combos( nat, typ, coords, m, mat_list, ierr )
   cerr = int( ierr, c_int )
   if( ierr /= 0 ) then
      write(*,*) "at:",__FILE__, " line:", __LINE__
@@ -680,7 +626,7 @@ end subroutine libira_get_combos
 !!
 !! C header:
 !!~~~~~~~~~~~~~~~~{.c}
-!! void libira_try_mat( int nat, int *typ, double *coords, double *rmat, double *dh, int **perm);
+!! void libira_try_mat( int nat, const int *typ, const double *coords, const double *rmat, double *dh, int **perm);
 !!~~~~~~~~~~~~~~~~
 !! @param[in] nat             :: number of atoms
 !! @param[in] typ(nat)        :: atomic types
@@ -693,16 +639,13 @@ subroutine libira_try_mat( nat, typ, coords, rmat, dh, perm )bind(C,name="libira
   use m_cshda, only: cshda
   implicit none
   integer(c_int), value, intent(in) :: nat
-  type( c_ptr ),    value, intent(in) :: typ
-  type( c_ptr ),    value, intent(in) :: coords
-  type( c_ptr ), value,  intent(in) :: rmat
+  integer( c_int ),      intent(in) :: typ(nat)
+  real( c_double ),      intent(in) :: coords(3,nat)
+  real( c_double ),      intent(in) :: rmat(3,3)
   real(c_double), intent(out) :: dh
   type( c_ptr ), intent(in) :: perm
 
   !! f pointers
-  integer(c_int), dimension(:), pointer :: ptr_typ
-  real(c_double), dimension(:,:), pointer :: ptr_coords
-  real( c_double ), dimension(:,:), pointer :: p_lvl2
   integer( c_int ), dimension(:), pointer :: p_found
 
   integer :: i
@@ -712,21 +655,17 @@ subroutine libira_try_mat( nat, typ, coords, rmat, dh, perm )bind(C,name="libira
   real(c_double),dimension(nat) :: dists
   real(c_double), dimension(3,3) :: frmat
 
-  !! connect pointers
-  call c_f_pointer( typ, ptr_typ, [nat] )
-  call c_f_pointer( coords, ptr_coords, [3,nat] )
-
-  call c_f_pointer( rmat, p_lvl2, [3,3] )
-  frmat = transpose( p_lvl2 )
+  !! receive C-style matrix
+  frmat = transpose( rmat )
 
   !! rotate with rmat
   do i = 1, nat
-     tf_coords(:,i) = matmul(frmat, ptr_coords(:,i))
-     tf_typ(i) = ptr_typ(i)
+     tf_coords(:,i) = matmul(frmat, coords(:,i))
+     tf_typ(i) = typ(i)
   end do
 
   !! compute dist with cshda
-  call cshda( nat, ptr_typ, ptr_coords, nat, tf_typ, tf_coords, 10.0_c_double, found, dists )
+  call cshda( nat, typ, coords, nat, tf_typ, tf_coords, 10.0_c_double, found, dists )
 
   ! do i = 1, nat
   !    write(*,*) i, found(i), dists(i)
@@ -735,7 +674,7 @@ subroutine libira_try_mat( nat, typ, coords, rmat, dh, perm )bind(C,name="libira
   ! write(*,*) nat
   ! write(*,*) 'orig'
   ! do i = 1, nat
-  !    write(*,*) ptr_typ(i), ptr_coords(:,i)
+  !    write(*,*) typ(i), coords(:,i)
   ! end do
   ! write(*,*) nat
   ! write(*,*) 'tf'
@@ -765,7 +704,7 @@ end subroutine libira_try_mat
 !!
 !! C-header:
 !!~~~~~~~~~~~~~{.c}
-!! void libira_construct_operation( char *op, double *axis, double angle, double **rmat, int *cerr);
+!! void libira_construct_operation( const char *op, const double *axis, double angle, double **rmat, int *cerr);
 !!~~~~~~~~~~~~~
 !!
 subroutine libira_construct_operation( op, axis, angle, matrix, cerr )bind(C,name="libira_construct_operation")
@@ -782,12 +721,11 @@ subroutine libira_construct_operation( op, axis, angle, matrix, cerr )bind(C,nam
   end interface
 
   character(len=1, kind=c_char), intent(in) :: op(*)
-  type( c_ptr ), value, intent(in) :: axis
+  real( c_double ), intent(in) :: axis(3)
   real( c_double ), value, intent(in) :: angle
   type( c_ptr ), intent(in) :: matrix
   integer( c_int ), intent(out) :: cerr
 
-  real( c_double ), dimension(:), pointer :: ptr_ax
   real(c_double), dimension(:,:), pointer :: ptr_matrix
 
   real( c_double ), dimension(3,3) :: f_matrix
@@ -811,10 +749,9 @@ subroutine libira_construct_operation( op, axis, angle, matrix, cerr )bind(C,nam
 
   f_op=trim(adjustl(f_op))
 
-  call c_f_pointer( axis, ptr_ax, [3] )
   call c_f_pointer( matrix, ptr_matrix, [3,3] )
 
-  call sofi_construct_operation( f_op, ptr_ax, angle, f_matrix, ierr )
+  call sofi_construct_operation( f_op, axis, angle, f_matrix, ierr )
   cerr = int( ierr, c_int )
   if( ierr /= 0 ) then
      write(*,*) "at",__FILE__, " line:",__LINE__
@@ -834,7 +771,7 @@ end subroutine libira_construct_operation
 !!
 !! C-header:
 !!~~~~~~~~~~~~~~~~~~~~~~{.c}
-!! void libira_mat_combos( int nmat, double *mat_data, int *nmat_out, double **mat_out);
+!! void libira_mat_combos( int nmat, const double *mat_data, int *nmat_out, double **mat_out);
 !!~~~~~~~~~~~~~~~~~~~~~~
 !!
 !! @param[in] n_mat_in :: number of input matrices
@@ -848,28 +785,23 @@ subroutine libira_mat_combos( n_mat_in, mat_data, n_mat_out, mat_out )bind(C,nam
   use m_sofi_routines, only: sofi_mat_combos
   implicit none
   integer( c_int ), value, intent(in) :: n_mat_in
-  type( c_ptr ), value,  intent(in) :: mat_data
+  real( c_double ),        intent(in) :: mat_data(3,3,n_mat_in)
   integer( c_int ), intent(out) :: n_mat_out
   type( c_ptr ), intent(in) :: mat_out
 
 
-  real( c_double ), dimension(:,:), pointer :: p_lvl2
   real( c_double), dimension(:,:,:), pointer :: pcombo_out
 
   real(c_double), dimension(3,3,nmax) :: mat_list
   real(c_double), dimension(3,3,n_mat_in) :: mat_datap
   integer :: i, m
 
-  call c_f_pointer( mat_data, p_lvl2, [9,n_mat_in] )
-
+  !! receive C-order matrices
   do i = 1, n_mat_in
-     mat_list(:,:,i) = reshape( p_lvl2(:,i),[3,3])
-     mat_list(:,:,i) = transpose(mat_list(:,:,i))
+     mat_datap(:,:,i) = transpose( mat_data(:,:,i) )
   end do
 
   m = n_mat_in
-
-  mat_datap(:,:,:) = mat_list(:,:,1:n_mat_in)
 
   call sofi_mat_combos( n_mat_in, mat_datap, m, mat_list )
 
@@ -886,7 +818,7 @@ end subroutine libira_mat_combos
 !!
 !! C header:
 !!~~~~~~~~~~~~~~~~~~~~~~{.c}
-!! void libira_matrix_distance( double *mat1, double *mat2, double *dist);
+!! void libira_matrix_distance( const double *mat1, const double *mat2, double *dist);
 !!~~~~~~~~~~~~~~~~~~~~~~
 !! @param[in] mat1(3,3) :: matrix in C order
 !! @param[in] mat2(3,3) :: matrix in C order
@@ -961,27 +893,39 @@ end subroutine libira_get_err_msg
 !!
 !! C-header:
 !!~~~~~~~~~~~~~~~~~~{.c}
-!! void libira_check_collinear( int nat, double* coords, int collinear, double* ax )
+!! void libira_check_collinear( int nat, const double* coords, bool* collinear, double** ax )
 !!~~~~~~~~~~~~~~~~~~
 subroutine libira_check_collinear( nat, coords, collinear, ax )bind(C,name="libira_check_collinear" )
   use, intrinsic :: iso_c_binding
   use m_sofi_routines, only: sofi_check_collinear
   implicit none
   integer( c_int ), value, intent(in) :: nat
-  type( c_ptr ), value, intent(in) :: coords
+  real( c_double ),        intent(in) :: coords(3,nat)
   logical( c_bool ), intent(out) :: collinear
   type( c_ptr ), intent(in) :: ax
 
-  real( c_double), dimension(:,:), pointer :: pcoords
   real( c_double ), dimension(:), pointer :: pax
   logical :: coll
-
-  !! receive input
-  call c_f_pointer( coords, pcoords, shape=[3,nat])
 
   !! connect output
   call c_f_pointer( ax, pax, shape=[3] )
 
-  call sofi_check_collinear( nat, pcoords, coll, pax )
+  call sofi_check_collinear( nat, coords, coll, pax )
   collinear = logical( coll, c_bool )
 end subroutine libira_check_collinear
+
+!> @details
+!! value of nmax (m_sofi_tools.f90)
+!! Pre-allocate C output arrays to this size.
+!!
+!! C-header:
+!! ~~~~~~~~~~~~~~~{.c}
+!! int libira_get_nmax( void );
+!! ~~~~~~~~~~~~~~~
+function libira_get_nmax() result(val) bind(C, name="libira_get_nmax")
+  use, intrinsic :: iso_c_binding, only: c_int
+  use m_sofi_tools, only: nmax
+  implicit none
+  integer(c_int) :: val
+  val = int(nmax, c_int)
+end function libira_get_nmax
