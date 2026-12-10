@@ -414,7 +414,7 @@ class IRA(algo):
         self.lib.libira_svdrot( n1, t1, c1, n2, t2, c2, pointer(c_rmat), pointer(c_tr), pointer(c_err) )
 
         if c_err.value != 0:
-            msg = "error"
+            msg = "nonzero error value obtained from libira_svdrot()"
             raise ValueError(msg)
 
         # convert output C data
@@ -617,7 +617,7 @@ class IRA(algo):
         self.lib.libira_match( n1, t1, c1, cd1, n2, t2, c2, cd2, \
                             km, pointer(c_rmat), pointer(c_tr), pointer(c_perm), pointer(c_hd), pointer(c_err) )
         if c_err.value != 0:
-            msg = "error"
+            msg = "nonzero error value obtained from libira_match()"
             raise ValueError(msg)
 
         # convert output C data
@@ -742,7 +742,7 @@ class IRA(algo):
                                    pointer(c_rmat), pointer(c_tr), pointer(c_err) )
 
         if c_err.value != 0:
-            msg = "error"
+            msg = "nonzero error value obtained from libira_cshda_svd()"
             raise ValueError(msg)
 
         # convert output C data
@@ -1571,7 +1571,7 @@ class SOFI(algo):
         self.lib.libira_get_combos( n, t, c, nm, mats, nb_out, pointer(cmat_out), cerr )
 
         if cerr.value != 0:
-            raise ValueError("nonzero error value obtained from libira_get)combos()")
+            raise ValueError("nonzero error value obtained from libira_get_combos()")
 
         nm_out=nb_out.value
         mat_out=np.ndarray( (nm_out,3,3), dtype=float)
