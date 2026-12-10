@@ -1957,8 +1957,11 @@ contains
     call ax_convention( ax )
 
     !! check if angle is positive/negative according to axis:
-    !! generate generic off-axis tmp vector
-    tmp = ax + (/ax(3)*0.5_rp, ax(1)*0.2_rp, ax(2)/)
+    !! generate tmp vector perpendicular to ax: cross product of ax with
+    !! the cartesian vector along the smallest component of ax
+    tmp2 = 0.0_rp
+    tmp2( minloc(abs(ax),1) ) = 1.0_rp
+    call cross_prod( ax, tmp2, tmp )
     tmp = tmp/norm2(tmp)
     !! transform tmp by rmat
     tmp2 = matmul(rmat, tmp)
