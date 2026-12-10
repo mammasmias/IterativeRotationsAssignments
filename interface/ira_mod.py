@@ -1035,11 +1035,8 @@ class SOFI(algo):
         for n in range(n_op):
             sym.op[n] = op_data[n][:].decode()
 
-        sym.n=np.zeros(n_op,dtype=int)
-        sym.n = n_data[:n_op]
-
-        sym.p=np.zeros(n_op, dtype=int)
-        sym.p = p_data[:n_op]
+        sym.n = np.array(n_data[:n_op], dtype=int)
+        sym.p = np.array(p_data[:n_op], dtype=int)
 
         sym.axis=np.zeros((n_op,3), dtype=float)
         for n in range(n_op):
