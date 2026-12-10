@@ -502,10 +502,10 @@ class IRA(algo):
                            matching structures with different number of atoms.
                            If None, geometric center is used as central point.
                            NOTE: the indices should be starting from 0. Use with care.
-        :type candidate1: int, or np.ndarray( AnySize, dtype = int )
+        :type candidate1: int, or list, tuple or np.ndarray( AnySize, dtype = int )
 
         :param candidate2: similar as candidate1, except for structure2
-        :type candidate2: int, or np.ndarray( AnySize, dtype = int )
+        :type candidate2: int, or list, tuple or np.ndarray( AnySize, dtype = int )
 
         :raises ValueError: when kmax_factor is =< 1.0
         :raises ValueError: when the requirement `nat1 =< nat2` is not met.
@@ -558,16 +558,12 @@ class IRA(algo):
                 # matching equal nat, signal -1
                 cand1[0]=-1
         else:
-            lenc1 = np.size(candidate1)
-            if lenc1 == 1:
-                # candidate1 is a single index
-                cand1[0]=candidate1+1
-                idx_1=candidate1+1
-            else:
-                # candidate1 is an array
-                idx_1=candidate1[0]+1
-                for i in range(lenc1):
-                    cand1[i] = candidate1[i]+1
+            # candidate1 is a single index, or an array of indices
+            lst1 = np.atleast_1d(candidate1)
+            # idx_1 is a python index into typ1
+            idx_1 = lst1[0]
+            for i in range(np.size(lst1)):
+                cand1[i] = lst1[i]+1
         if candidate2 is None:
             # candiate is not set,
             # matching strucs with different nat, impose all atoms of struc2
@@ -584,14 +580,10 @@ class IRA(algo):
             else:
                 cand2[0]=-1
         else:
-            lenc2 = np.size(candidate2)
-            if lenc2 == 1:
-                # candidate2 is a single index
-                cand2[0]=candidate2+1
-            else:
-                # candidate2 is an array
-                for i in range(lenc2):
-                    cand2[i] = candidate2[i]+1
+            # candidate2 is a single index, or an array of indices
+            lst2 = np.atleast_1d(candidate2)
+            for i in range(np.size(lst2)):
+                cand2[i] = lst2[i]+1
 
         # print(cand1)
         # print(cand2)
