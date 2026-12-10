@@ -106,7 +106,7 @@ subroutine ira_svd(nat1, typ1_in, coords1_in, &
   real(rp), intent(out) :: hd
   real(rp), intent(out) :: rmsd
   integer(ip), intent(out) :: ierr
-  call ira_svd_x( nat2, typ1_in, coords1_in, nat2, typ2_in, coords2_in, &
+  call ira_svd_x( nat1, typ1_in, coords1_in, nat2, typ2_in, coords2_in, &
        kmax_factor, rotation, translation, permutation, hd, rmsd, ierr )
 end subroutine ira_svd
 
