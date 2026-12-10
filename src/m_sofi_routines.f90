@@ -2090,8 +2090,6 @@ contains
     ierr = 0
     !! put angle into 2pi units
     an = angle*twopi
-    !! normalize axis
-    ax = axis/norm2(axis)
     !! initialize
     matrix(:,:) = 0.0_rp
     !!
@@ -2108,9 +2106,11 @@ contains
        matrix(3,3) = -1.0_rp
     case( 'C', 'c' )
        !! rotation
+       ax = axis/norm2(axis)
        call construct_rotation( ax, an, matrix )
     case( 'S', 's' )
        !! rotoreflection
+       ax = axis/norm2(axis)
        call construct_rotation( ax, an, tmp )
        call construct_reflection( ax, matrix )
        matrix = matmul( matrix, tmp )
