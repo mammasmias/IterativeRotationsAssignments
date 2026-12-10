@@ -804,8 +804,11 @@ class sym_data():
     :param pg: point group of the structure
     :type pg: str
 
-    :param prin_ax: principal axis of the PG
-    :type prin_ax: np.ndarray( 3, dtype = float )
+    :param n_prin_ax: number of equivalent principal axes
+    :type n_prin_ax: integer
+
+    :param prin_ax: list of equivalent principal axes of the PG
+    :type prin_ax: np.ndarray( (n_prin_ax, 3), dtype = float )
 
     :function print: prints the full data of the `sym_data` object
 
@@ -822,6 +825,7 @@ class sym_data():
         self.angle=None
         self.dHausdorff=None
         self.pg=None
+        self.n_prin_ax=0
         self.prin_ax=None
 
     def print(self):
@@ -933,7 +937,7 @@ class SOFI(algo):
         To access info about symmetry element *i*, get the data as: `sym_data.var[i]`, where `var`
         is one of the variables in the `sym_data` object:
 
-            `n_sym`, `matrix`, `perm`, `op`, `n`, `p`, `axis`, `angle`, `dHausdorff`, `pg`, `prin_ax`
+            `n_sym`, `matrix`, `perm`, `op`, `n`, `p`, `axis`, `angle`, `dHausdorff`, `pg`, `n_prin_ax`, `prin_ax`
 
         see help( ira_mod.sym_data ) for full description of these variables.
 
