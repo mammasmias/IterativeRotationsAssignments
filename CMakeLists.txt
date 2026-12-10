@@ -17,6 +17,7 @@ option(IRA_ENABLE_NATIVE_OPTIMIZATION
 
 # optionally build tests
 option( IRA_BUILD_TESTS "build basic IRA tests" OFF )
+option( IRA_BUILD_EXAMPLES "build basic IRA/SOFI example caller programs" OFF)
 
 option( IRA_BUILD_BENCHMARK "Build original IRA benchmark" OFF)
 option( SOFI_BUILD_BENCHMARK "Build SOFI benchmark" OFF)
@@ -154,6 +155,9 @@ if(IRA_LIB_TYPE STREQUAL "SHARED_LIBRARY")
     VERBATIM)
 endif()
 
+if(IRA_BUILD_EXAMPLES)
+  add_subdirectory(examples)
+endif()
 
 if(IRA_BUILD_TESTS)
   enable_testing()

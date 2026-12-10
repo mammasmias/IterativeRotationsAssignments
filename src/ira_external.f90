@@ -156,8 +156,9 @@ end subroutine svdrot_m
 subroutine ira_get_err_msg(ierr, msg)
   use ira_precision
   use ira_mod, only: ira_get_err_msg_x=>ira_get_err_msg
+  use m_ira_error, only: ERRMSG_LEN
   integer(ip), intent(in) :: ierr
-  character(512), intent(out) :: msg
+  character(len=ERRMSG_LEN), intent(out) :: msg
 
   call ira_get_err_msg_x(ierr, msg)
 end subroutine ira_get_err_msg

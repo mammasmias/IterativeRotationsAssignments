@@ -38,6 +38,7 @@ module ira_mod
        sofi_check_collinear, &
        sofi_get_err_msg
 
+  use m_ira_error, only: IRA_ERRMSG_LEN => ERRMSG_LEN
   ! private
   public
 

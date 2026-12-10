@@ -252,11 +252,11 @@ end subroutine libira_cshda_pbc
 !! @param[in]  nat1    :: number of atoms in structure 1
 !! @param[in]  typ1(nat1)    :: atomic types of structure 1
 !! @param[in]  coords1(3,nat1) :: atomic positions of structure 1
-!! @param[in]  candidate1(nat1) :: list of candidate central atoms in structure 1
+!! @param[in]  candidate1(nat1) :: list of candidate central atoms in structure 1 (1-based)
 !! @param[in]  nat2    :: number of atoms in structure 2
 !! @param[in]  typ2(nat2)    :: atomic types of structure 2
 !! @param[in]  coords2(3,nat2) :: atomic positions of structure 2
-!! @param[in]  candidate2(nat2) :: list of candidate central atoms in structure 2
+!! @param[in]  candidate2(nat2) :: list of candidate central atoms in structure 2 (1-based)
 !! @param[in]  kmax_factor :: the factor to multiply kmax (should be > 1.0)
 !! @param[in]  rotation(3,3) :: the 3x3 rotation matrix in C order
 !! @param[in]  translation(3) :: the 3D translation vector
@@ -337,6 +337,7 @@ subroutine libira_match( nat1, typ1, coords1, candidate1, &
        srot, str, ierr )
   cerr = int( ierr, c_int )
   if( ierr /= 0 ) then
+     cerr = int(ierr, c_int)
      return
   end if
 
@@ -495,9 +496,8 @@ end subroutine libira_cshda_svd
 !! void libira_get_version( char *string, long *date );
 !!~~~~~~~~~~~~~~~~~~~~~~~~~
 !!
-!! @param[out] cstring(6) :: version string, null-terminated. The caller must
-!!                           provide a buffer of at least 6 characters.
-!! @param[out] cdate :: version date, format YYYYmm
+!! @param[out] cstring(6) :: version string
+!! @param[out] cdate :: version date, format YYYYmmdd
 !! @returns cstring, cdate
 !!
 subroutine libira_get_version( cstring, cdate )bind(C, name="libira_get_version")

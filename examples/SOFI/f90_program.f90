@@ -6,7 +6,7 @@ program sofi
   !! with the list of found SymmOps.
   !!
   !!
-  use ira_precision, only: ira_rp => rp
+  use ira_mod, only: ira_rp, IRA_ERRMSG_LEN, sofi_compute_all, sofi_get_err_msg
   implicit none
 
   integer :: nat                             ! number of atoms
@@ -34,7 +34,7 @@ program sofi
   integer, allocatable :: p_out(:)           ! list of p values
   real(ira_rp), allocatable :: dHausdorff_out(:)     ! list of dHausdorff values
   integer :: ierr
-  character(128) :: msg
+  character(len=IRA_ERRMSG_LEN) :: msg
 
   !! nmax is imposed from sofi_tools.f90
   nmax = 400

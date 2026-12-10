@@ -197,8 +197,8 @@ class IRA(algo):
         :param nat2: number of atoms of structure 2
         :type nat2: int
 
-        :type typ2: atomic types of structure 2
-        :param typ2: np.ndarray( nat2, dtype = int or string )
+        :param typ2: atomic types of structure 2
+        :type typ2: np.ndarray( nat2, dtype = int or string )
 
         :param coords2: atomic positions of structure 2
         :type coords2: np.ndarray( (nat2, 3), dtype = float)
@@ -223,7 +223,7 @@ class IRA(algo):
 
         :param dists: array of distances from atom index `i` in structure1 to atom `found[i]` in structure2.
                       The Hausdorff distance can be obtained as `dH = np.max( dists )`
-        :type dists: np.ndarray( nat1, dtype = float )
+        :type dists: np.ndarray( nat2, dtype = float )
 
 
         :raises ValueError: when the requirement `nat1 =< nat2` is not met.
@@ -373,8 +373,8 @@ class IRA(algo):
         :param nat2: number of atoms of structure 2
         :type nat2: int
 
-        :type typ2: atomic types of structure 2
-        :param typ2: np.ndarray( nat2, dtype = int or string )
+        :param typ2: atomic types of structure 2
+        :type typ2: np.ndarray( nat2, dtype = int or string )
 
         :param coords2: atomic positions of structure 2
         :type coords2: np.ndarray( (nat2, 3), dtype = float)
@@ -482,8 +482,8 @@ class IRA(algo):
         :param nat2: number of atoms of structure 2
         :type nat2: int
 
-        :type typ2: atomic types of structure 2
-        :param typ2: np.ndarray( nat2, dtype = int or string )
+        :param typ2: atomic types of structure 2
+        :type typ2: np.ndarray( nat2, dtype = int or string )
 
         :param coords2: atomic positions of structure 2
         :type coords2: np.ndarray( (nat2, 3), dtype = float)
@@ -673,8 +673,8 @@ class IRA(algo):
         :param nat2: number of atoms of structure 2
         :type nat2: int
 
-        :type typ2: atomic types of structure 2
-        :param typ2: np.ndarray( nat2, dtype = int or string )
+        :param typ2: atomic types of structure 2
+        :type typ2: np.ndarray( nat2, dtype = int or string )
 
         :param coords2: atomic positions of structure 2
         :type coords2: np.ndarray( (nat2, 3), dtype = float)
@@ -922,7 +922,7 @@ class SOFI(algo):
         :type origin: np.ndarray(3, dtype=float)
 
         :param prescreen_ih: if True, force sofi to check for Ih group already during computation.
-        :type prescreen ih: bool
+        :type prescreen_ih: bool
 
         **== output: ==**
 
@@ -1207,7 +1207,7 @@ class SOFI(algo):
 
     def get_unique_ax_angle( self, nm_in, mat_list ):
         """
-        wrapper to libira_get_unique_ax_angle() from library_sofi.f90
+        wrapper to libira_unique_ax_angle() from library_sofi.f90
         Description: input list of symmetry matrices, output lists
         of op, ax, angle for each symmetry operation in the list, such that
         axes are aligned, and angle has a correspoding +/- sign.
@@ -1318,7 +1318,7 @@ class SOFI(algo):
         :type ax: 3D vector, np.ndarray(3, dtype = float)
 
         :param angle: the angle of rotation of matrix `rmat`, in units of 1/2pi, is the ratio p/n
-        :type angle: np.float32
+        :type angle: np.float64
 
         """
 
@@ -1348,7 +1348,7 @@ class SOFI(algo):
         op=op.value.decode()
         n=n.value
         p=p.value
-        angle=np.float32(angle.value)
+        angle=np.float64(angle.value)
         ax = np.zeros([3], dtype=float)
         for i in range(3):
             ax[i] = cax[i]

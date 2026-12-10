@@ -1,5 +1,5 @@
 program main
-  use ira_precision, only: ira_rp => rp
+  use ira_mod, only: ira_rp, IRA_ERRMSG_LEN, ira_svd, ira_get_err_msg
   implicit none
 
   integer :: nat1, nat2, dnat, nat_pass
@@ -15,7 +15,7 @@ program main
   real(ira_rp) :: kmax_factor
   real(ira_rp) :: rmsd
   real(ira_rp), dimension(3) :: rdum
-  character(len=512) :: msg
+  character(len=IRA_ERRMSG_LEN) :: msg
 
   !!
   !! remember! structure 1 =< structure 2

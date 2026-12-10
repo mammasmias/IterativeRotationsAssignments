@@ -1193,7 +1193,7 @@ contains
     real(rp) :: rc1(3), rc2(3), rdum(3), rj(3)
 
     ! init values
-    ierr = -1_ip
+    ierr = -2_ip
     rmat = 0.0_rp
     rmat(1,1)=1.0_rp
     rmat(2,2)=1.0_rp
@@ -1239,10 +1239,10 @@ contains
 
   subroutine ira_get_err_msg(ierr, msg)
     use ira_precision
-    use m_ira_error, only: get_err_msg
+    use m_ira_error, only: ERRMSG_LEN, get_err_msg
     implicit none
     integer(ip), intent(in) :: ierr
-    character(512), intent(out) :: msg
+    character(ERRMSG_LEN), intent(out) :: msg
 
     character(:), allocatable :: me
 

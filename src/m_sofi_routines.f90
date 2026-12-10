@@ -2380,7 +2380,7 @@ contains
     use m_ira_error
     implicit none
     integer(ip), intent(in) :: ierr
-    character(len=128), intent(out) :: msg
+    character(len=ERRMSG_LEN), intent(out) :: msg
     character(:), allocatable :: str
 
     !! cant output allocatable ... write to fixed length string

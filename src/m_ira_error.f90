@@ -22,13 +22,15 @@ module m_ira_error
 
   character(len=*), parameter :: warn = "WARNING FROM IRA/SOFI library :::"
   character(len=*), parameter :: err = "ERROR FROM IRA/SOFI library :::"
+
+  integer, parameter, public :: ERRMSG_LEN=128
 contains
 
   function get_err_msg( ierr )result(msg)
     integer(ip), intent(in) :: ierr
     character(:), allocatable :: msg
 
-    character(len=512) :: str
+    character(len=ERRMSG_LEN) :: str
 
 
     select case( ierr )

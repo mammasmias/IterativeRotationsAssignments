@@ -870,12 +870,13 @@ end subroutine libira_matrix_distance
 subroutine libira_get_err_msg( cerr, cmsg )bind(C, name="libira_get_err_msg")
   use, intrinsic :: iso_c_binding
   use m_sofi_routines, only: sofi_get_err_msg
+  use m_ira_error, only: ERRMSG_LEN
   implicit none
   integer( c_int ), value, intent(in) :: cerr
   type( c_ptr ), intent(in) :: cmsg
 
   character(len=1, kind=c_char), dimension(:), pointer :: msg_fptr
-  character(len=128) :: msg
+  character(len=ERRMSG_LEN) :: msg
   integer :: i, n
 
   call sofi_get_err_msg( int(cerr), msg )

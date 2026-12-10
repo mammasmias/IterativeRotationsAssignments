@@ -170,8 +170,9 @@ end subroutine sofi_check_collinear
 subroutine sofi_get_err_msg( ierr, msg )
   use ira_precision
   use m_sofi_routines, only: sofi_get_err_msg_x => sofi_get_err_msg
+  use m_ira_error, only: ERRMSG_LEN
   implicit none
   integer(ip), intent(in) :: ierr
-  character(len=128), intent(out) :: msg
+  character(len=ERRMSG_LEN), intent(out) :: msg
   call sofi_get_err_msg_x( ierr, msg )
 end subroutine sofi_get_err_msg
