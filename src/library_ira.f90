@@ -335,6 +335,7 @@ subroutine libira_match( nat1, typ1, coords1, candidate1, &
   call svdrot_m( nat1, typ1, coords1, &
        nat1, ftyp2(1:nat1), fcoords2(:,1:nat1), &
        srot, str, ierr )
+  cerr = int( ierr, c_int )
   if( ierr /= 0 ) then
      return
   end if
