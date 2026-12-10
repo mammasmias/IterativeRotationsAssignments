@@ -614,7 +614,10 @@ subroutine libira_get_combos( nat, typ, coords, n_mat_in, mat_data, n_mat_out, m
 
   n_mat_out = m
   call c_f_pointer( mat_out, pcombo_out, [3,3,m] )
-  pcombo_out = mat_list(1:3,1:3,1:m)
+  !! output in C order
+  do i = 1, m
+     pcombo_out(:,:,i) = transpose( mat_list(:,:,i) )
+  end do
 
 
 end subroutine libira_get_combos
@@ -807,7 +810,10 @@ subroutine libira_mat_combos( n_mat_in, mat_data, n_mat_out, mat_out )bind(C,nam
 
   n_mat_out = m
   call c_f_pointer( mat_out, pcombo_out, [3,3,m] )
-  pcombo_out = mat_list(1:3,1:3,1:m)
+  !! output in C order
+  do i = 1, m
+     pcombo_out(:,:,i) = transpose( mat_list(:,:,i) )
+  end do
 
 
 end subroutine libira_mat_combos
