@@ -582,6 +582,7 @@ subroutine libira_get_combos( nat, typ, coords, n_mat_in, mat_data, n_mat_out, m
   use, intrinsic :: iso_c_binding
   use m_sofi_tools, only: nmax
   use m_sofi_routines, only: sofi_get_combos
+  use m_ira_error, only: ERR_SIZE_NMAX
   implicit none
   integer(c_int), value, intent(in) :: nat
   integer( c_int ),      intent(in) :: typ(nat)
@@ -597,6 +598,10 @@ subroutine libira_get_combos( nat, typ, coords, n_mat_in, mat_data, n_mat_out, m
 
   real(c_double), dimension(3,3,nmax) :: mat_list
   integer :: i, m, ierr
+
+  n_mat_out = 0_c_int
+  cerr = int( ERR_SIZE_NMAX, c_int )
+  if( n_mat_in > nmax ) return
 
   do i = 1, n_mat_in
      mat_list(:,:,i) = transpose( mat_data(:,:,i) )
@@ -774,15 +779,16 @@ end subroutine libira_construct_operation
 !!
 !! C-header:
 !!~~~~~~~~~~~~~~~~~~~~~~{.c}
-!! void libira_mat_combos( int nmat, const double *mat_data, int *nmat_out, double **mat_out);
+!! void libira_mat_combos( int nmat, const double *mat_data, int *nmat_out, double **mat_out, int *cerr);
 !!~~~~~~~~~~~~~~~~~~~~~~
 !!
 !! @param[in] n_mat_in :: number of input matrices
 !! @param[in] mat_data(3,3,n_mat_in) :: list of input matrices in C order
 !! @param[out] n_mat_out :: number of output matrices
 !! @param[in] mat_out(3,3,n_mat_out) :: list of output matrices in C order
-!! @returns n_mat_out, mat_out
-subroutine libira_mat_combos( n_mat_in, mat_data, n_mat_out, mat_out )bind(C,name="libira_mat_combos")
+!! @param[out] cerr :: nonzero on error (number of matrices > nmax)
+!! @returns n_mat_out, mat_out, cerr
+subroutine libira_mat_combos( n_mat_in, mat_data, n_mat_out, mat_out, cerr )bind(C,name="libira_mat_combos")
   use, intrinsic :: iso_c_binding
   use m_sofi_tools, only: nmax
   use m_sofi_routines, only: sofi_mat_combos
@@ -791,30 +797,33 @@ subroutine libira_mat_combos( n_mat_in, mat_data, n_mat_out, mat_out )bind(C,nam
   real( c_double ),        intent(in) :: mat_data(3,3,n_mat_in)
   integer( c_int ), intent(out) :: n_mat_out
   type( c_ptr ), intent(in) :: mat_out
+  integer(c_int), intent(out) :: cerr
 
 
   real( c_double), dimension(:,:,:), pointer :: pcombo_out
 
   real(c_double), dimension(3,3,nmax) :: mat_list
   real(c_double), dimension(3,3,n_mat_in) :: mat_datap
-  integer :: i, m
+  integer :: i, m, ierr
 
   !! receive C-order matrices
   do i = 1, n_mat_in
      mat_datap(:,:,i) = transpose( mat_data(:,:,i) )
   end do
 
-  m = n_mat_in
+  m = int( n_mat_in, kind(m) )
 
-  call sofi_mat_combos( n_mat_in, mat_datap, m, mat_list )
+  call sofi_mat_combos( n_mat_in, mat_datap, m, mat_list, ierr )
+  cerr = int( ierr, c_int )
+  n_mat_out = 0_c_int
+  if( ierr /= 0 ) return
 
-  n_mat_out = m
+  n_mat_out = int(m, c_int)
   call c_f_pointer( mat_out, pcombo_out, [3,3,m] )
   !! output in C order
   do i = 1, m
      pcombo_out(:,:,i) = transpose( mat_list(:,:,i) )
   end do
-
 
 end subroutine libira_mat_combos
 

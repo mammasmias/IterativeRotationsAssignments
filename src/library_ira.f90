@@ -336,10 +336,7 @@ subroutine libira_match( nat1, typ1, coords1, candidate1, &
        nat1, ftyp2(1:nat1), fcoords2(:,1:nat1), &
        srot, str, ierr )
   cerr = int( ierr, c_int )
-  if( ierr /= 0 ) then
-     cerr = int(ierr, c_int)
-     return
-  end if
+  if( ierr /= 0 ) return
 
 
   !! apply svd

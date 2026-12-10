@@ -2235,20 +2235,27 @@ contains
   end subroutine sofi_unique_ax_angle
 
 
-  subroutine sofi_mat_combos( n_in, mat_in, n_out, mat_out )
+  subroutine sofi_mat_combos( n_in, mat_in, n_out, mat_out, ierr )
     !! generate combos of matrices without a structure
+    !! Will return nonzero ierr if number of matrices > nmax
     use ira_precision
     use m_sofi_tools, only: nmax, matrix_distance, m_thr
+    use m_ira_error, only: ERR_LIST_TOO_SMALL
     implicit none
     integer(ip), intent(in) :: n_in
     real(rp), dimension(3,3,n_in), intent(in) :: mat_in
     integer(ip), intent(out) :: n_out
     real(rp), dimension(3,3,nmax), intent(out) :: mat_out
+    integer(ip), intent(out) :: ierr
 
     integer(ip) :: i, m, ii, j, nn, k
     real(rp), dimension(3,3) :: rmat
     logical :: is_new
     real(rp) :: dd
+
+    n_out = 0
+    ierr = ERR_LIST_TOO_SMALL
+    if( n_in > nmax ) return
 
     !! copy input matrices
     mat_out(:,:,1:n_in) = mat_in(:,:,:)
@@ -2275,6 +2282,7 @@ contains
              if( is_new ) then
                 !! add it
                 ii = ii + 1
+                if( ii > nmax ) return
                 mat_out(:,:,ii) = rmat
              end if
              !!
@@ -2286,6 +2294,7 @@ contains
     end do mm
 
     n_out = nn
+    ierr = 0_ip
 
   end subroutine sofi_mat_combos
 

@@ -163,7 +163,10 @@ void libira_analmat( const double *mat, char **op, int *n, int *p, double **ax, 
 void libira_get_perm( int nat, const int *typ, const double *coords, \
                       int nmat, const double *mat_data, int **perm_data, double **dHausdorff_data);
 
-/* combinations checked against the structure; nmat <= nmax; mat_out[nmax*9] */
+/* combinations of structure symmetry matrices,
+ * with "accept anything" thr=5.0.
+ * nmat <= nmax; mat_out[nmax*9]
+ */
 void libira_get_combos( int nat, const int *typ, const double *coords, int nmat, const double *mat_data, \
                         int *nmat_out, double **mat_out, int *cerr );
 
@@ -186,8 +189,9 @@ void libira_construct_operation( const char *op, const double *axis, double angl
 /* group completion for a list of orthonormal matrix operations,
  * without structure.
  * nmat <= nmax; mat_out[nmax*9]
+ * cerr is nonzero when number of matrices generated > nmax
  */
-void libira_mat_combos( int nmat, const double *mat_data, int *nmat_out, double **mat_out);
+void libira_mat_combos( int nmat, const double *mat_data, int *nmat_out, double **mat_out, int *cerr);
 
 /* constrain by magnetic field b_vec[3]; mat_out[nmat*9], nmat_out <= nmat */
 void libira_ext_bfield( int nmat, const double *mat_data, const double *b_vec, \

@@ -144,7 +144,7 @@ subroutine sofi_construct_operation( op, axis, angle, matrix, ierr )
   call sofi_construct_operation_x( op, axis, angle, matrix, ierr )
 end subroutine sofi_construct_operation
 
-subroutine sofi_mat_combos( n_in, mat_in, n_out, mat_out )
+subroutine sofi_mat_combos( n_in, mat_in, n_out, mat_out, ierr )
   use ira_precision
   use m_sofi_routines, only: sofi_mat_combos_x=>sofi_mat_combos
   use m_sofi_tools, only: nmax
@@ -153,7 +153,8 @@ subroutine sofi_mat_combos( n_in, mat_in, n_out, mat_out )
   real(rp), dimension(3,3,n_in), intent(in) :: mat_in
   integer(ip), intent(out) :: n_out
   real(rp), dimension(3,3,nmax), intent(out) :: mat_out
-  call sofi_mat_combos_x( n_in, mat_in, n_out, mat_out )
+  integer(ip), intent(out) :: ierr
+  call sofi_mat_combos_x( n_in, mat_in, n_out, mat_out, ierr )
 end subroutine sofi_mat_combos
 
 subroutine sofi_check_collinear( nat, coords, collinear, ax_o )

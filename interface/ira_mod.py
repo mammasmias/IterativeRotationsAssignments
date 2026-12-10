@@ -1508,7 +1508,8 @@ class SOFI(algo):
 
         """
         Description:
-        Obtain all unique combinations of input matrices, which are symmetry operations of given structure.
+        Obtain all unique combinations of input matrices, which are symmetry operations of given structure (but basically any combination is accepted: thr=5.0).
+        You can use get_perm() to get dH of each.
 
         This is a wrapper to the routine libira_get_combos() from library_sofi.f90
 
@@ -1750,17 +1751,23 @@ class SOFI(algo):
         # output
         nb_out= c_int()
         cmat_out=(c_double*9*nmax)()
+        cerr = c_int()
 
         self.lib.libira_mat_combos.argtypes=\
             [ \
               c_int, \
               POINTER(c_double), \
               POINTER(c_int), \
-              POINTER(POINTER(c_double*9*nmax)) \
+              POINTER(POINTER(c_double*9*nmax)), \
+              POINTER(c_int) \
              ]
         self.lib.libira_mat_combos.restype=None
 
-        self.lib.libira_mat_combos( nm, mats, nb_out, pointer(cmat_out) )
+        self.lib.libira_mat_combos( nm, mats, nb_out, pointer(cmat_out), cerr )
+        if cerr.value != 0:
+            raise ValueError("nonzero error value obtained from libira_mat_combos()")
+
+
 
         nm_out=nb_out.value
         mat_out=np.ndarray( (nm_out,3,3), dtype=float)
