@@ -1855,4 +1855,8 @@ class SOFI(algo):
 
 
 # version tag outside of any class
-version, _ = IRA().get_version()
+try:
+    version, _ = IRA().get_version()
+except (FileNotFoundError, OSError):
+    # can happen when library not on default location
+    version = None
