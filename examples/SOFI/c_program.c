@@ -136,7 +136,7 @@ int main( void ){
 
   if( cerr < 0 ){
     char* msg;
-    msg = malloc( sizeof(char)*128);
+    msg = malloc( sizeof(char)*129);
     libira_get_err_msg( cerr, &msg );
     printf( "%s\n", msg);
     return cerr;

@@ -495,7 +495,8 @@ end subroutine libira_cshda_svd
 !! void libira_get_version( char *string, long *date );
 !!~~~~~~~~~~~~~~~~~~~~~~~~~
 !!
-!! @param[out] cstring(10) :: version string
+!! @param[out] cstring(6) :: version string, null-terminated. The caller must
+!!                           provide a buffer of at least 6 characters.
 !! @param[out] cdate :: version date, format YYYYmm
 !! @returns cstring, cdate
 !!

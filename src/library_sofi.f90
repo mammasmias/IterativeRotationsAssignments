@@ -858,7 +858,8 @@ end subroutine libira_matrix_distance
 !! This is a wrapper to sofi_get_err_msg() from sofi_routines.f90
 !!
 !! @param[in] cerr :: integer error value
-!! @param[in] cmsg :: error message string
+!! @param[out] cmsg :: error message string, null-terminated. The caller must
+!!                     provide a buffer of at least 129 characters.
 !! @returns cmsg
 !!
 !! C-header:
