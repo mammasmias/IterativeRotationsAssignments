@@ -335,6 +335,7 @@ subroutine libira_match( nat1, typ1, coords1, candidate1, &
   call svdrot_m( nat1, typ1, coords1, &
        nat1, ftyp2(1:nat1), fcoords2(:,1:nat1), &
        srot, str, ierr )
+  cerr = int( ierr, c_int )
   if( ierr /= 0 ) then
      return
   end if
@@ -494,7 +495,8 @@ end subroutine libira_cshda_svd
 !! void libira_get_version( char *string, long *date );
 !!~~~~~~~~~~~~~~~~~~~~~~~~~
 !!
-!! @param[out] cstring(10) :: version string
+!! @param[out] cstring(6) :: version string, null-terminated. The caller must
+!!                           provide a buffer of at least 6 characters.
 !! @param[out] cdate :: version date, format YYYYmm
 !! @returns cstring, cdate
 !!

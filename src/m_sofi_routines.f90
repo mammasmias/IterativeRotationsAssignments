@@ -1957,8 +1957,11 @@ contains
     call ax_convention( ax )
 
     !! check if angle is positive/negative according to axis:
-    !! generate generic off-axis tmp vector
-    tmp = ax + (/ax(3)*0.5_rp, ax(1)*0.2_rp, ax(2)/)
+    !! generate tmp vector perpendicular to ax: cross product of ax with
+    !! the cartesian vector along the smallest component of ax
+    tmp2 = 0.0_rp
+    tmp2( minloc(abs(ax),1) ) = 1.0_rp
+    call cross_prod( ax, tmp2, tmp )
     tmp = tmp/norm2(tmp)
     !! transform tmp by rmat
     tmp2 = matmul(rmat, tmp)
@@ -2090,8 +2093,6 @@ contains
     ierr = 0
     !! put angle into 2pi units
     an = angle*twopi
-    !! normalize axis
-    ax = axis/norm2(axis)
     !! initialize
     matrix(:,:) = 0.0_rp
     !!
@@ -2108,9 +2109,11 @@ contains
        matrix(3,3) = -1.0_rp
     case( 'C', 'c' )
        !! rotation
+       ax = axis/norm2(axis)
        call construct_rotation( ax, an, matrix )
     case( 'S', 's' )
        !! rotoreflection
+       ax = axis/norm2(axis)
        call construct_rotation( ax, an, tmp )
        call construct_reflection( ax, matrix )
        matrix = matmul( matrix, tmp )

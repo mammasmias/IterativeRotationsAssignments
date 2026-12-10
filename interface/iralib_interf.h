@@ -59,6 +59,7 @@ void libira_cshda_svd( int nat1, const int* typ1, const double* coords1, \
                        int** perm, double** dists, \
                        double** rmat, double** tr, int* ierr );
 
+/* string must have room for at least 6 characters */
 void libira_get_version( char *string, long *date );
 
 
@@ -97,6 +98,7 @@ void libira_mat_combos( int nmat, const double *mat_data, int *nmat_out, double 
 void libira_ext_bfield( int nmat, const double *mat_data, const double *b_vec, \
                         int *nmat_out, double **mat_out);
 
+/* *msg must have room for at least 129 characters */
 void libira_get_err_msg( int ierr, char** msg );
 
 void libira_matrix_distance( const double *mat1, const double *mat2, double *dist);
